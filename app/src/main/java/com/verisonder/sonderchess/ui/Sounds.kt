@@ -8,21 +8,21 @@ import com.verisonder.sonderchess.core.Move
 import com.verisonder.sonderchess.core.Piece
 import com.verisonder.sonderchess.core.Position
 
-/** What happened on the board, which picks the sound. */
+/** Что произошло на доске; по этому событию выбирается звук. */
 enum class SoundEvent { Move, Capture, Castle, Check, Promote, End, Brilliant }
 
 /**
- * Board sounds. All of them are synthesised by tools/make_sounds.py; five sets, seven events each.
+ * Звуки доски. Все синтезированы скриптом tools/make_sounds.py; пять наборов по семь событий.
  */
 object Sounds {
     val sets =
         listOf(
-            "default" to "Default",
-            "nature" to "Nature",
-            "metal" to "Metal",
-            "marble" to "Marble",
-            "space" to "Space",
-            "off" to "Off",
+            "default" to "Стандартный",
+            "nature" to "Природа",
+            "metal" to "Металл",
+            "marble" to "Мрамор",
+            "space" to "Космос",
+            "off" to "Выкл.",
         )
 
     private val res =
@@ -99,7 +99,7 @@ object Sounds {
                 ).build()
     }
 
-    /** Loads a set on first use (a few milliseconds; the very first play of a set may be silent). */
+    /** Загружает набор при первом использовании (несколько миллисекунд; самое первое воспроизведение набора может быть беззвучным). */
     private fun load(set: String): IntArray? {
         val p = pool ?: return null
         ids[set]?.let { return it }
@@ -120,7 +120,7 @@ object Sounds {
         pool?.play(a[event.ordinal], 1f, 1f, 1, 0, 1f)
     }
 
-    /** The sound for [m] played from [before]. */
+    /** Звук для хода [m], сделанного из позиции [before]. */
     fun eventFor(
         before: Position,
         m: Move,

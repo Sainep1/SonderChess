@@ -43,25 +43,25 @@ import com.verisonder.sonderchess.data.ChessComApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A puzzle, from either source, in one shape. */
+/** Задача из любого источника в едином виде. */
 private data class PuzzleSpec(
     val key: String,
     val start: Position,
     val answer: List<Move>,
-    /** Lichess puzzles open with the opponent's move; Chess.com's start with yours. */
+    /** Задачи Lichess начинаются с хода соперника, задачи Chess.com — с вашего. */
     val opponentFirst: Boolean,
     val idea: String,
 )
 
-/** Where an attempt stands. */
+/** Состояние попытки. */
 private enum class Attempt { Solving, Right, Wrong, Solved, Shown }
 
-/** Today's Chess.com puzzle, fetched once per app session. */
+/** Сегодняшняя задача Chess.com, загружается один раз за сеанс приложения. */
 private object DailyCache {
     var spec: PuzzleSpec? = null
 }
 
-/** A puzzle's progress, kept per puzzle so leaving the tab and coming back changes nothing. */
+/** Прогресс по задаче хранится отдельно для каждой задачи, чтобы уход с вкладки и возврат ничего не меняли. */
 private class Progress(
     start: Position,
 ) {
@@ -74,7 +74,7 @@ private class Progress(
     val reported = mutableStateOf(false)
     val hint = mutableStateOf<Int?>(null)
 
-    /** Where to put the board back to after a wrong move, if you left before it went back. */
+    /** Позиция, к которой нужно вернуть доску после неверного хода, если вы ушли до возврата. */
     var undo: Pair<Position, Move?>? = null
 
     companion object {
@@ -85,16 +85,16 @@ private class Progress(
 }
 
 /**
- * Two kinds of puzzle: the ones that come with the app (over 46,000 from Lichess, played
- * offline at your rating, which moves as you solve) and Chess.com's daily puzzle.
+ * Два вида задач: встроенные в приложение (более 46 000 задач Lichess, решаются
+ * офлайн по вашему рейтингу, который меняется по ходу решения) и задача дня Chess.com.
  */
 @Composable
 fun PuzzlesScreen() {
     var tab by AppModel::puzzleTab
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (tab == 0) "Puzzles" else "Daily Puzzle", onBack = null)
+        TopBar(if (tab == 0) "Задачи" else "Задача дня", onBack = null)
         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            SlidingSegments(listOf("Puzzles", "Daily"), tab, track = C.panel, pill = C.panel2, height = 36.dp) { tab = it }
+            SlidingSegments(listOf("Задачи", "Ежедневная"), tab, track = C.panel, pill = C.panel2, height = 36.dp) { tab = it }
         }
         AnimatedContent(tab, transitionSpec = { fadeIn(tween(180)).togetherWith(fadeOut(tween(120))) }, label = "ptab") { t ->
             if (t == 0) OfflinePuzzles() else DailyPuzzle()
@@ -116,7 +116,7 @@ private fun OfflinePuzzles() {
     LaunchedEffect(Unit) { if (puzzle == null) missing = AppModel.puzzleNow() == null }
     val p = puzzle
     Column(Modifier.fillMaxSize()) {
-        // Your rating and streak.
+        // Ваш рейтинг и серия.
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             KindIcon("puzzles", 24.dp)
             Spacer(Modifier.width(8.dp))
@@ -129,11 +129,11 @@ private fun OfflinePuzzles() {
                 )
             }
             Spacer(Modifier.weight(1f))
-            if (AppModel.puzzleStreak > 0) Text("Streak ${AppModel.puzzleStreak}", style = body(14, FontWeight.Bold, C.dim))
+            if (AppModel.puzzleStreak > 0) Text("Серия ${AppModel.puzzleStreak}", style = body(14, FontWeight.Bold, C.dim))
         }
         if (p == null) {
             Text(
-                if (missing) "Couldn't open the puzzles." else "Getting a puzzle…",
+                if (missing) "Не удалось открыть задачи." else "Загружаем задачу…",
                 style = body(15, color = C.faint),
                 modifier = Modifier.padding(16.dp),
             )
@@ -160,7 +160,7 @@ private fun DailyPuzzle() {
             val game = p?.let { runCatching { Pgn.parse(it.pgn) }.getOrNull() }
             spec =
                 if (p != null && game != null && game.moves.isNotEmpty()) {
-                    PuzzleSpec("daily-" + p.url, game.positions().first(), game.moves, false, p.title.ifBlank { "Daily Puzzle" })
+                    PuzzleSpec("daily-" + p.url, game.positions().first(), game.moves, false, p.title.ifBlank { "Задача дня" })
                 } else {
                     null
                 }
@@ -174,18 +174,18 @@ private fun DailyPuzzle() {
         s != null -> PuzzleBoard(s, onResult = {}, onNext = null)
         failed ->
             Column(Modifier.padding(16.dp)) {
-                Text("Couldn't get today's puzzle from Chess.com. Check your connection.", style = body(15, color = C.dim))
+                Text("Не удалось загрузить задачу дня с Chess.com. Проверьте подключение к интернету.", style = body(15, color = C.dim))
                 Spacer(Modifier.height(12.dp))
-                GreenButton("Try again", height = 48.dp) { load() }
+                GreenButton("Попробовать снова", height = 48.dp) { load() }
             }
-        else -> Text("Getting today's puzzle…", style = body(15, color = C.faint), modifier = Modifier.padding(16.dp))
+        else -> Text("Загружаем задачу дня…", style = body(15, color = C.faint), modifier = Modifier.padding(16.dp))
     }
 }
 
 /**
- * The puzzle itself, laid out like the review: the coach above the board, the board, and the
- * bar at the bottom. A right move gets a green tick on its square, a wrong one a red cross and a
- * shake before it goes back. [onResult] hears once whether it was solved cleanly.
+ * Сама задача, оформленная как разбор партии: тренер над доской, доска и панель
+ * внизу. Верный ход отмечается зелёной галочкой на поле, неверный — красным крестиком
+ * и встряской доски перед возвратом. [onResult] получает один раз итог: решена ли задача без помощи.
  */
 @Composable
 private fun PuzzleBoard(
@@ -194,7 +194,7 @@ private fun PuzzleBoard(
     onNext: (() -> Unit)?,
 ) {
     val youWhite = if (spec.opponentFirst) !spec.start.white else spec.start.white
-    // Where you are in this puzzle; kept while you visit other tabs.
+    // Текущий шаг в задаче; сохраняется, пока вы на других вкладках.
     val progress = remember(spec.key) { Progress.of(spec) }
     var step by progress.step
     var pos by progress.pos
@@ -222,7 +222,7 @@ private fun PuzzleBoard(
         step += 1
     }
 
-    // The opponent's moves: the opening one on Lichess puzzles, and every reply.
+    // Ходы соперника: первый ход в задачах Lichess и все ответы.
     LaunchedEffect(step, spec.key) {
         if (state == Attempt.Shown || state == Attempt.Solved) return@LaunchedEffect
         if (step < spec.answer.size && pos.white != youWhite) {
@@ -252,7 +252,7 @@ private fun PuzzleBoard(
                 state = Attempt.Right
             }
         } else {
-            // Show the wrong move, cross it, shake, and put it back.
+            // Показываем неверный ход, перечёркиваем, встряхиваем доску и возвращаем ход.
             helped = true
             report(false)
             val before = pos
@@ -276,7 +276,7 @@ private fun PuzzleBoard(
         }
     }
 
-    // Coming back to the tab: finish what was cut short (a wrong move going back, a solution playing).
+    // Возврат на вкладку: доигрываем прерванное (возврат неверного хода, показ решения).
     LaunchedEffect(spec.key) {
         progress.undo?.let { (before, beforeLast) ->
             pos = before
@@ -311,19 +311,19 @@ private fun PuzzleBoard(
                     transitionSpec = { (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f)).togetherWith(fadeOut(tween(120))) },
                     label = "say",
                 ) { shown ->
-                    val side = if (youWhite) "White" else "Black"
+                    val side = if (youWhite) "белых" else "чёрных"
                     val (icon, title, line) =
                         when (shown) {
-                            Attempt.Solving -> Triple(null, "$side to move", spec.idea)
-                            Attempt.Right -> Triple(Label.Good, "Best move!", "Keep going…")
-                            Attempt.Wrong -> Triple(Label.Miss, "Incorrect", "That's not it. Try again.")
+                            Attempt.Solving -> Triple(null, "Ход $side", spec.idea)
+                            Attempt.Right -> Triple(Label.Good, "Лучший ход!", "Продолжайте…")
+                            Attempt.Wrong -> Triple(Label.Miss, "Неверно", "Не тот ход. Попробуйте ещё раз.")
                             Attempt.Solved ->
                                 if (helped) {
-                                    Triple(Label.Good, "Solved", "Next time, try it with no help.")
+                                    Triple(Label.Good, "Решено", "В следующий раз попробуйте без подсказок.")
                                 } else {
-                                    Triple(Label.Good, "Puzzle Solved!", "Great job solving with no mistakes!")
+                                    Triple(Label.Good, "Задача решена!", "Отлично, ни одной ошибки!")
                                 }
-                            Attempt.Shown -> Triple(Label.Book, "Solution", "Here's how it goes.")
+                            Attempt.Shown -> Triple(Label.Book, "Решение", "Вот как это происходит.")
                         }
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,14 +366,14 @@ private fun PuzzleBoard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val open = state == Attempt.Solving || state == Attempt.Right || state == Attempt.Wrong
-            ToolButton("Hint", "hint", enabled = open && !busy) {
+            ToolButton("Подсказка", "hint", enabled = open && !busy) {
                 spec.answer.getOrNull(step)?.let {
                     helped = true
                     report(false)
                     hint = it.from
                 }
             }
-            ToolButton("Solution", "solution", enabled = open && !busy) {
+            ToolButton("Решение", "solution", enabled = open && !busy) {
                 helped = true
                 report(false)
                 state = Attempt.Shown
@@ -387,9 +387,9 @@ private fun PuzzleBoard(
                 }
             }
             if (onNext != null) {
-                GreenButton("Next", Modifier.width(110.dp), height = 48.dp) { onNext() }
+                GreenButton("Далее", Modifier.width(110.dp), height = 48.dp) { onNext() }
             }
-            ToolButton("Retry", "retry", enabled = !busy && step > 0) { retry() }
+            ToolButton("Повторить", "retry", enabled = !busy && step > 0) { retry() }
         }
     }
 }

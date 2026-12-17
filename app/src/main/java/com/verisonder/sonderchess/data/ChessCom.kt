@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** A player as Chess.com describes them. */
+/** Игрок в том виде, как его описывает Chess.com. */
 data class Player(
     val name: String,
     val rating: Int?,
@@ -17,7 +17,7 @@ data class Player(
     val avatar: String?,
 )
 
-/** A game fetched from Chess.com, plus who played it. */
+/** Партия, полученная с Chess.com, и её участники. */
 data class FetchedGame(
     val game: Game,
     val white: Player,
@@ -27,9 +27,9 @@ data class FetchedGame(
 )
 
 /**
- * Reads games from the links Chess.com's share button sends ("I Beat Aerial Powers!
- * https://www.chess.com/game/computer/2413637064"). Uses the same public game data the
- * Chess.com game page loads; no account or subscription needed.
+ * Читает партии по ссылкам, которые отправляет кнопка «Поделиться» на Chess.com («I Beat Aerial
+ * Powers! https://www.chess.com/game/computer/2413637064»). Использует те же публичные данные,
+ * что загружает страница партии на Chess.com; аккаунт и подписка не нужны.
  */
 object ChessCom {
     data class Ref(
@@ -44,7 +44,7 @@ object ChessCom {
             Regex("""chess\.com/(?:[a-z]{2}/)?game/(\d+)""", RegexOption.IGNORE_CASE),
         )
 
-    /** Finds a Chess.com game link anywhere in [text]. */
+    /** Находит ссылку на партию Chess.com в любом месте [text]. */
     fun find(text: String): Ref? {
         for ((i, p) in patterns.withIndex()) {
             val m = p.find(text) ?: continue
@@ -69,8 +69,8 @@ object ChessCom {
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) SonderChess")
             try {
                 val code = conn.responseCode
-                if (code == 404) throw IllegalStateException("Chess.com couldn't find that game.")
-                if (code !in 200..299) throw IllegalStateException("Chess.com answered with error $code.")
+                if (code == 404) throw IllegalStateException("Chess.com не нашёл эту партию.")
+                if (code !in 200..299) throw IllegalStateException("Chess.com ответил ошибкой $code.")
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 parse(body, ref)
             } finally {
@@ -85,7 +85,7 @@ object ChessCom {
         val root = JSONObject(json)
         val g = root.getJSONObject("game")
         val moveList = g.optString("moveList")
-        require(moveList.isNotEmpty()) { "This game has no moves yet." }
+        require(moveList.isNotEmpty()) { "В этой партии ещё нет ходов." }
         val headersJson = g.optJSONObject("pgnHeaders")
         val headers = LinkedHashMap<String, String>()
         headersJson?.keys()?.forEach { k -> headers[k] = headersJson.get(k).toString() }
@@ -101,7 +101,7 @@ object ChessCom {
             val p =
                 listOfNotNull(players?.optJSONObject("top"), players?.optJSONObject("bottom"))
                     .firstOrNull { it.optString("color") == color }
-            val headerName = headers[if (color == "white") "White" else "Black"] ?: color.replaceFirstChar { it.uppercase() }
+            val headerName = headers[if (color == "white") "White" else "Black"] ?: if (color == "white") "Белые" else "Чёрные"
             return Player(
                 name = p?.optString("username")?.takeIf { it.isNotBlank() } ?: headerName,
                 rating =

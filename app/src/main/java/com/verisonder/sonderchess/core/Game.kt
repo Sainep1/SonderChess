@@ -1,16 +1,16 @@
 package com.verisonder.sonderchess.core
 
-/** A finished game: who played, from where, and every move. */
+/** Сыгранная партия: кто играл, с какой позиции и все ходы. */
 data class Game(
     val headers: Map<String, String>,
     val startFen: String,
     val moves: List<Move>,
 ) {
-    val white: String get() = headers["White"] ?: "White"
-    val black: String get() = headers["Black"] ?: "Black"
+    val white: String get() = headers["White"] ?: "Белые"
+    val black: String get() = headers["Black"] ?: "Чёрные"
     val result: String get() = headers["Result"] ?: "*"
 
-    /** Every position, from the start to after the last move (moves.size + 1 entries). */
+    /** Все позиции: от начальной до позиции после последнего хода (moves.size + 1 записей). */
     fun positions(): List<Position> {
         val out = ArrayList<Position>(moves.size + 1)
         var p = Position.fromFen(startFen)
@@ -54,7 +54,7 @@ data class Game(
     }
 }
 
-/** Chess.com's compact "TCN" move list: two characters per move. */
+/** Компактная запись ходов «TCN» от Chess.com: два символа на ход. */
 object Tcn {
     private const val T = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#\$,./&-*++="
 
@@ -68,7 +68,7 @@ object Tcn {
         while (i + 1 < moveList.length) {
             val from = T.indexOf(moveList[i])
             var to = T.indexOf(moveList[i + 1])
-            require(from in 0..63 && to >= 0) { "Bad move code at $i" }
+            require(from in 0..63 && to >= 0) { "Неверный код хода в позиции $i" }
             var promo = Piece.NONE
             if (to > 63) {
                 promo =
@@ -80,13 +80,13 @@ object Tcn {
                     }
                 to = from + (if (from < 16) -8 else 8) + (to - 1) % 3 - 1
             }
-            // Castling is written king-takes-own-rook (e1h1); turn it into the king's real step.
+            // Рокировка записана как «король берёт свою ладью» (e1h1); превращаем в настоящий ход короля.
             val piece = p[from]
             if (Math.abs(piece) == Piece.KING && p[to] == (if (piece > 0) Piece.ROOK else -Piece.ROOK)) {
                 to = if (to > from) from + 2 else from - 2
             }
             val m = Move(from, to, promo)
-            require(p.legalMoves().contains(m)) { "Illegal move ${m.uci} at ply ${out.size + 1}" }
+            require(p.legalMoves().contains(m)) { "Нелегальный ход ${m.uci} на полуходе ${out.size + 1}" }
             out.add(m)
             p = p.play(m)
             i += 2
@@ -98,7 +98,7 @@ object Tcn {
 object Pgn {
     private val header = Regex("""\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]""")
 
-    /** Reads the first game in [text]. Throws IllegalArgumentException when it can't. */
+    /** Читает первую партию из [text]. Бросает IllegalArgumentException, если не получилось. */
     fun parse(text: String): Game {
         val headers = LinkedHashMap<String, String>()
         header.findAll(text).forEach { headers[it.groupValues[1]] = it.groupValues[2] }
@@ -114,15 +114,15 @@ object Pgn {
             if (tok.startsWith("$")) continue
             tok = tok.replace(Regex("""^\d+\.+"""), "")
             if (tok.isEmpty()) continue
-            val m = p.parseSan(tok) ?: throw IllegalArgumentException("Can't read move \"$tok\" (move ${p.fullmove})")
+            val m = p.parseSan(tok) ?: throw IllegalArgumentException("Не удалось прочитать ход \"$tok\" (ход ${p.fullmove})")
             moves.add(m)
             p = p.play(m)
         }
-        require(moves.isNotEmpty()) { "No moves found" }
+        require(moves.isNotEmpty()) { "Ходы не найдены" }
         return Game(headers, startFen, moves)
     }
 
-    /** Drops (variations), which may nest. */
+    /** Убирает варианты в скобках, которые могут быть вложенными. */
     private fun stripNested(s: String): String {
         val sb = StringBuilder()
         var depth = 0
@@ -136,7 +136,7 @@ object Pgn {
         return sb.toString()
     }
 
-    /** Clock time left after each move ("0:09:55.4"), from Chess.com's {[%clk …]} notes; null where missing. */
+    /** Остаток времени на часах после каждого хода («0:09:55.4») из пометок {[%clk …]} Chess.com; null, где нет. */
     fun clocks(text: String): List<String?> {
         val body = text.replace(header, " ")
         val out = ArrayList<String?>()
@@ -161,7 +161,10 @@ object Pgn {
         return out
     }
 
-    /** "A_Nidal won by resignation" → "by Resignation"; "Game drawn by repetition" → "by Repetition". */
+    /**
+     * «A_Nidal won by resignation» → «by Resignation»; «Game drawn by repetition» → «by Repetition» (английский текст приходит от Chess.com).
+     * Результат намеренно остаётся английским: по нему UI ищет подстроку (например, "checkmate").
+     */
     fun endingOf(termination: String?): String? {
         val t = termination ?: return null
         val m = Regex("""\b(by|on)\s+(.+)$""", RegexOption.IGNORE_CASE).find(t.trim()) ?: return null

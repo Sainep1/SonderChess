@@ -51,18 +51,18 @@ import androidx.compose.ui.unit.dp
 import com.verisonder.sonderchess.BuildConfig
 import kotlinx.coroutines.launch
 
-/** The three pages with the bar along the bottom. */
+/** Страницы с панелью вкладок внизу. */
 fun isTab(s: Screen) = s == Screen.Home || s == Screen.PlayTab || s == Screen.Puzzles || s == Screen.Paste || s == Screen.More
 
 /**
- * Home, Puzzles and More, with the tab bar under them and, on Home, the big Play button
- * above it (it opens the analysis board).
+ * Главная, «Задачи» и «Ещё» с панелью вкладок под ними и, на главной, большой кнопкой
+ * «Игра» над ней (она открывает доску для анализа).
  */
 @Composable
 fun TabScaffold(current: Screen) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            // Pages slide in from the side of the tab you moved towards.
+            // Страницы въезжают со стороны вкладки, к которой вы перешли.
             androidx.compose.animation.AnimatedContent(
                 current,
                 transitionSpec = {
@@ -95,8 +95,8 @@ private val tabOrder = listOf(Screen.Home, Screen.Puzzles, Screen.PlayTab, Scree
 private fun tabIndex(s: Screen) = tabOrder.indexOf(s).coerceAtLeast(0)
 
 /**
- * The bar along the bottom. Tap a tab, or slide along the bar: the green line follows your
- * finger and the page switches to the tab it ends under (a short flick moves one tab).
+ * Панель внизу. Нажмите вкладку или проведите пальцем по панели: зелёная линия следует
+ * за пальцем, и страница переключается на вкладку, под которой она остановилась (короткий свайп сдвигает на одну вкладку).
  */
 @Composable
 private fun TabBar(current: Screen) {
@@ -164,7 +164,7 @@ private fun TabBar(current: Screen) {
                         dx += d
                         val pos = (index + dx / tabPx).coerceIn(0f, tabOrder.lastIndex.toFloat())
                         scope.launch { line.snapTo(pos) }
-                        // A small tick each time the line passes a tab.
+                        // Лёгкий отклик каждый раз, когда линия проходит вкладку.
                         val under = kotlin.math.round(pos).toInt()
                         if (under != shown) {
                             shown = under
@@ -173,13 +173,13 @@ private fun TabBar(current: Screen) {
                     }
                 }.padding(top = 8.dp, bottom = 6.dp),
         ) {
-            // While sliding, the tab under the line lights up.
+            // Во время скольжения подсвечивается вкладка под линией.
             val lit = if (dragging) kotlin.math.round(line.value).toInt() else index
-            Tab("Home", "home", lit == 0, Modifier.weight(1f)) { AppModel.screen = Screen.Home }
-            Tab("Puzzles", "puzzles", lit == 1, Modifier.weight(1f)) { AppModel.screen = Screen.Puzzles }
-            Tab("Play", "play", lit == 2, Modifier.weight(1f)) { AppModel.screen = Screen.PlayTab }
-            Tab("Review", "paste", lit == 3, Modifier.weight(1f)) { AppModel.screen = Screen.Paste }
-            Tab("More", "more", lit == 4, Modifier.weight(1f)) { AppModel.screen = Screen.More }
+            Tab("Главная", "home", lit == 0, Modifier.weight(1f)) { AppModel.screen = Screen.Home }
+            Tab("Задачи", "puzzles", lit == 1, Modifier.weight(1f)) { AppModel.screen = Screen.Puzzles }
+            Tab("Игра", "play", lit == 2, Modifier.weight(1f)) { AppModel.screen = Screen.PlayTab }
+            Tab("Разбор", "paste", lit == 3, Modifier.weight(1f)) { AppModel.screen = Screen.Paste }
+            Tab("Ещё", "more", lit == 4, Modifier.weight(1f)) { AppModel.screen = Screen.More }
         }
     }
 }
@@ -194,7 +194,7 @@ private fun Tab(
 ) {
     val col by animateColorAsState(if (on) C.text else Color(0xFF8B8987), tween(160), label = "tab")
     val pawn = piecePainters()[6 + com.verisonder.sonderchess.core.Piece.PAWN]
-    // The icon gives a little hop when its tab is picked.
+    // Значок слегка подпрыгивает, когда выбирают его вкладку.
     val hop =
         remember {
             androidx.compose.animation.core
@@ -223,7 +223,7 @@ private fun Tab(
             val u = size.width / 24f
             when (icon) {
                 "home" -> {
-                    // The pawn from your piece set, in the tab's colour.
+                    // Пешка из вашего набора фигур в цвете вкладки.
                     pawn?.run {
                         draw(
                             size,
@@ -234,7 +234,7 @@ private fun Tab(
                     }
                 }
                 "play" -> {
-                    // A board: a rounded frame with every other square filled in.
+                    // Доска: скруглённая рамка, где закрашена каждая вторая клетка.
                     val frame =
                         androidx.compose.ui.geometry
                             .CornerRadius(2.6f * u)
@@ -247,7 +247,7 @@ private fun Tab(
                     }
                 }
                 "puzzles" -> {
-                    // A jigsaw piece, tilted: a rounded square with a knob on top and one on the right.
+                    // Деталь пазла под наклоном: скруглённый квадрат с выступом сверху и справа.
                     rotate(-14f) {
                         val p =
                             Path().apply {
@@ -271,12 +271,12 @@ private fun Tab(
                                 )
                             }
                         drawPath(p, col)
-                        // The socket on the left edge.
+                        // Выемка на левом краю.
                         drawCircle(C.bar, 2.6f * u, Offset(4f * u, 15f * u))
                     }
                 }
                 "paste" -> {
-                    // A clipboard, filled, with a lighter sheet showing.
+                    // Закрашенный планшет с более светлым листом.
                     drawRoundRect(
                         col,
                         Offset(4.5f * u, 4f * u),
@@ -311,7 +311,7 @@ private fun Tab(
     }
 }
 
-/** Settings and everything else: analysis depth, theme, stats, account, about. */
+/** Настройки и всё остальное: глубина анализа, тема, статистика, аккаунт, о приложении. */
 @Composable
 fun MoreScreen() {
     val context = LocalContext.current
@@ -321,10 +321,10 @@ fun MoreScreen() {
         AlertDialog(
             onDismissRequest = { confirmDisconnect = false },
             containerColor = C.panel,
-            title = { Text("Another player?", style = display(18)) },
+            title = { Text("Другой игрок?", style = display(18)) },
             text = {
                 Text(
-                    "The games reviewed for ${AppModel.username} and the saved analysis will be removed from this device.",
+                    "Разобранные партии игрока ${AppModel.username} и сохранённый анализ будут удалены с этого устройства.",
                     style = body(15, color = C.dim),
                 )
             },
@@ -333,42 +333,42 @@ fun MoreScreen() {
                     confirmDisconnect = false
                     AppModel.disconnect()
                     AppModel.screen = Screen.Home
-                }) { Text("Change", style = body(15, FontWeight.Bold, C.dim)) }
+                }) { Text("Сменить", style = body(15, FontWeight.Bold, C.dim)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmDisconnect = false },
-                ) { Text("Cancel", style = body(15, FontWeight.Bold, C.green)) }
+                ) { Text("Отмена", style = body(15, FontWeight.Bold, C.green)) }
             },
         )
     }
     Column(Modifier.fillMaxSize()) {
-        TopBar("More", onBack = null)
+        TopBar("Ещё", onBack = null)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Section("Analysis")
-            Text("Depth", style = body(15, FontWeight.Bold))
-            Text("Deeper is more accurate but slower.", style = body(13, color = C.faint))
+            Section("Анализ")
+            Text("Глубина", style = body(15, FontWeight.Bold))
+            Text("Чем глубже, тем точнее, но медленнее.", style = body(13, color = C.faint))
             Spacer(Modifier.height(8.dp))
             val depths = listOf(12, 16, 20)
-            SlidingSegments(listOf("Fast", "Normal", "Deep"), depths.indexOf(depth).coerceAtLeast(0), track = C.panel, pill = C.panel2) {
+            SlidingSegments(listOf("Быстро", "Обычно", "Глубоко"), depths.indexOf(depth).coerceAtLeast(0), track = C.panel, pill = C.panel2) {
                 depth = depths[it]
                 AppModel.setDepth(depths[it])
             }
-            Section("Look")
-            MoreRow(1, "Theme", "${AppModel.board.name} board · ${AppModel.pieces.name} pieces") { AppModel.screen = Screen.Theme }
-            Section("You")
-            MoreRow(2, "Stats", "Ratings, records and puzzles") { AppModel.screen = Screen.Stats() }
-            MoreRow(3, "Game History", "Every game, reviewed or not") { AppModel.screen = Screen.AllGames }
+            Section("Оформление")
+            MoreRow(1, "Тема", "Доска: ${AppModel.board.name} · фигуры: ${AppModel.pieces.name}") { AppModel.screen = Screen.Theme }
+            Section("Вы")
+            MoreRow(2, "Статистика", "Рейтинги, рекорды и задачи") { AppModel.screen = Screen.Stats() }
+            MoreRow(3, "История партий", "Все партии, разобранные и нет") { AppModel.screen = Screen.AllGames }
             if (AppModel.username != null) {
-                MoreRow(4, "Another player?", AppModel.username.orEmpty()) { confirmDisconnect = true }
+                MoreRow(4, "Другой игрок?", AppModel.username.orEmpty()) { confirmDisconnect = true }
             } else {
-                MoreRow(5, "Choose a player", "Show a Chess.com player's profile, ratings and games on Home") {
+                MoreRow(5, "Выбрать игрока", "Показывать на главной профиль, рейтинги и партии игрока Chess.com") {
                     AppModel.hideConnect(false)
                     AppModel.screen = Screen.Home
                 }
             }
-            Section("About")
-            MoreRow(6, "Source code", "github.com/Verisonder/SonderChess") {
+            Section("О приложении")
+            MoreRow(6, "Исходный код", "github.com/Verisonder/SonderChess") {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Verisonder/SonderChess")))
             }
             Text(
@@ -377,7 +377,7 @@ fun MoreScreen() {
                 modifier = Modifier.padding(top = 16.dp),
             )
             Text(
-                "Not affiliated with Chess.com.",
+                "Не связано с Chess.com.",
                 style = body(12, FontWeight.Bold, C.error),
                 modifier = Modifier.padding(bottom = 16.dp),
             )

@@ -21,8 +21,8 @@ import com.verisonder.sonderchess.BuildConfig
 import java.io.File
 
 /**
- * Keeps the error when the app crashes, and shows it the next time it opens, ready to copy,
- * so a crash can be reported exactly. Nothing leaves the phone unless you send it.
+ * Сохраняет ошибку при падении приложения и показывает её при следующем запуске, готовую к копированию,
+ * чтобы о сбое можно было сообщить точно. Ничего не покидает телефон, пока вы сами это не отправите.
  */
 object CrashLog {
     private fun file(context: Context) = File(context.filesDir, "last_crash.txt")
@@ -53,7 +53,7 @@ object CrashLog {
         AlertDialog(
             onDismissRequest = ::close,
             containerColor = C.panel,
-            title = { Text("SonderChess closed unexpectedly", style = display(18)) },
+            title = { Text("SonderChess неожиданно закрылся", style = display(18)) },
             text = {
                 Text(
                     t,
@@ -66,9 +66,9 @@ object CrashLog {
                     val cm = context.getSystemService(ClipboardManager::class.java)
                     cm?.setPrimaryClip(ClipData.newPlainText("SonderChess crash", t))
                     close()
-                }) { Text("Copy", style = body(15, FontWeight.Bold, C.green)) }
+                }) { Text("Копировать", style = body(15, FontWeight.Bold, C.green)) }
             },
-            dismissButton = { TextButton(onClick = ::close) { Text("Close", style = body(15, FontWeight.Bold, C.dim)) } },
+            dismissButton = { TextButton(onClick = ::close) { Text("Закрыть", style = body(15, FontWeight.Bold, C.dim)) } },
         )
     }
 }

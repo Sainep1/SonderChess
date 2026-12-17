@@ -17,8 +17,8 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Players' profile pictures, as linked in the game data. Kept in memory and in the cache
- * folder, so each picture is downloaded once.
+ * Аватары игроков по ссылкам из данных партии. Хранятся в памяти и в папке кэша,
+ * поэтому каждая картинка скачивается один раз.
  */
 object Avatars {
     private val memory = LruCache<String, ImageBitmap>(32)
@@ -53,7 +53,7 @@ object Avatars {
     }
 }
 
-/** The picture behind [url], or null while it loads or when there is none. */
+/** Картинка по [url] или null, пока она загружается или если её нет. */
 @Composable
 fun rememberAvatar(url: String?): ImageBitmap? {
     val context = LocalContext.current

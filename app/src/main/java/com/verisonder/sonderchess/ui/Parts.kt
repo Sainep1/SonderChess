@@ -69,8 +69,8 @@ fun LabelIcon(
 }
 
 /**
- * The coach: the Verisonder SR mark (blue pixel S, white pixel R), traced from the logo into
- * rectangles on a 256x256 grid so it stays sharp at any size.
+ * Тренер: знак Verisonder SR (синяя пиксельная S, белая пиксельная R), перенесённый из логотипа в
+ * прямоугольники на сетке 256x256, чтобы он оставался чётким при любом размере.
  */
 private object SrMark {
     private fun p(d: String) =
@@ -94,8 +94,8 @@ private object SrMark {
 }
 
 /**
- * The coach. When it has something new to say it hops, the S and then the R give a little
- * bounce of their own, and both letters brighten for a moment.
+ * Тренер. Когда ему есть что сказать, он подпрыгивает, а S и затем R делают небольшой
+ * собственный подскок, и обе буквы на мгновение вспыхивают ярче.
  */
 @Composable
 fun Coach(
@@ -163,7 +163,7 @@ fun Coach(
     }
 }
 
-/** Speech bubble pointing left toward the coach. */
+/** Облачко с речью, указывающее влево, на тренера. */
 @Composable
 fun Bubble(
     modifier: Modifier = Modifier,
@@ -192,7 +192,7 @@ fun Bubble(
     }
 }
 
-/** Score text: "+1.25", "M3", "1-0". */
+/** Текст оценки: «+1.25», «M3», «1-0». */
 fun evalText(
     e: EngineLine,
     gameOver: String? = null,
@@ -205,7 +205,7 @@ fun evalText(
     }
 }
 
-/** Vertical bar beside the board: White's share from the bottom (top when flipped). */
+/** Вертикальная шкала рядом с доской: доля белых снизу (сверху, если доска перевёрнута). */
 @Composable
 fun EvalBar(
     e: EngineLine,
@@ -251,7 +251,7 @@ fun EvalBar(
     }
 }
 
-/** The whole game's evaluation as a filled curve; tap to jump. Dots on big moments. */
+/** Оценка всей партии в виде закрашенной кривой; касание переходит к ходу. Точки отмечают важные моменты. */
 @Composable
 fun EvalGraph(
     evals: List<EngineLine>,
@@ -317,7 +317,7 @@ fun EvalGraph(
     }
 }
 
-/** The big green action button with its darker lip. */
+/** Большая зелёная кнопка действия с более тёмным нижним краем. */
 @Composable
 fun GreenButton(
     text: String,
@@ -329,7 +329,7 @@ fun GreenButton(
     icon: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    // Pressing pushes the face down onto its lip, like a real key.
+    // При нажатии лицевая часть опускается на нижний край, как настоящая клавиша.
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val sink by animateDpAsState(if (pressed) 3.dp else 0.dp, tween(70), label = "press")
@@ -361,7 +361,7 @@ fun GreenButton(
     }
 }
 
-/** The same key-like button in grey, for the second choice next to a green one. */
+/** Такая же кнопка-клавиша серого цвета, для второго варианта рядом с зелёной. */
 @Composable
 fun GreyButton(
     text: String,
@@ -371,7 +371,7 @@ fun GreyButton(
     onClick: () -> Unit,
 ) = GreenButton(text, modifier, height, Color(0xFF45423E), Color(0xFF2E2C29), Color(0xFF4F4C48), icon, onClick)
 
-/** A player's profile picture; their initial until it loads (or when there is none). */
+/** Аватар игрока; пока он грузится (или если его нет) — первая буква имени. */
 @Composable
 fun Avatar(
     name: String,
@@ -430,7 +430,7 @@ fun TopBar(
     }
 }
 
-/** "Nxe7" → "♘xe7": piece letters as chess symbols (outline for White, solid for Black). */
+/** «Nxe7» → «♘xe7»: буквы фигур заменяются шахматными символами (контурные для белых, закрашенные для чёрных). */
 fun figurine(
     san: String,
     white: Boolean,
@@ -441,7 +441,7 @@ fun figurine(
     return glyphs[i] + san.substring(1)
 }
 
-/** Fades and slides in, each [index] a beat after the one before (capped so long lists don't wait). */
+/** Плавно появляется со сдвигом, каждый [index] чуть позже предыдущего (с ограничением, чтобы длинные списки не ждали). */
 @Composable
 fun Modifier.appear(
     index: Int,
@@ -450,8 +450,8 @@ fun Modifier.appear(
     val fresh = remember(key) { Played.first(key) }
     val t = remember(key) { Animatable(if (fresh) 0f else 1f) }
     LaunchedEffect(key) {
-        // Only the first screenful arrives one after another; rows scrolled into view just fade in
-        // quickly, so a fast scroll never outruns them.
+        // Друг за другом появляется только первый экран; строки, прокрученные в область видимости, просто плавно проявляются
+        // быстро, чтобы быстрая прокрутка никогда не обгоняла анимацию.
         if (fresh) {
             if (index < 8) {
                 t.animateTo(1f, tween(280, delayMillis = 60 + index * 40, easing = FastOutSlowInEasing))
@@ -467,8 +467,8 @@ fun Modifier.appear(
 }
 
 /**
- * Entrances that already played this session. Scrolling back, or coming back to a page,
- * shows those parts settled instead of animating and counting them again.
+ * Появления, которые уже проигрывались в этом сеансе. При возврате прокруткой или на страницу
+ * эти части показываются уже на месте, без повторной анимации и подсчёта.
  */
 object Played {
     private val seen = HashSet<Any>()
@@ -476,7 +476,7 @@ object Played {
     fun first(key: Any): Boolean = synchronized(seen) { seen.add(key) }
 }
 
-/** A number that counts up to [value] the first time it shows, and glides when it changes. */
+/** Число, которое при первом показе отсчитывается до [value], а при изменении плавно меняется. */
 @Composable
 fun CountUp(
     value: Int,
@@ -491,7 +491,7 @@ fun CountUp(
     Text(shown.value.toInt().toString(), style = style, modifier = modifier)
 }
 
-/** Segmented buttons with a pill that slides to the picked one. */
+/** Сегментированные кнопки с «таблеткой», которая скользит к выбранному пункту. */
 @Composable
 fun SlidingSegments(
     labels: List<String>,

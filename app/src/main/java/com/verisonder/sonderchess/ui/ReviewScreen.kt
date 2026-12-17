@@ -67,7 +67,7 @@ import com.verisonder.sonderchess.core.Move
 import com.verisonder.sonderchess.core.Position
 
 /**
- * Move-by-move review. [startPly] is the move shown first (-1 = the starting position).
+ * Пошаговый разбор партии. [startPly] — ход, показываемый первым (-1 — начальная позиция).
  */
 @Composable
 fun ReviewScreen(
@@ -83,11 +83,11 @@ fun ReviewScreen(
     val context = LocalContext.current
     val last = r.game.moves.size - 1
 
-    // Your own moves from the position on the board (a side line): the game's moves stay as they
-    // are; any step through the game (arrows, the strip, Next) goes back to it.
+    // Ваши собственные ходы из позиции на доске (боковая ветка): ходы партии остаются
+    // как есть; любой шаг по партии (стрелки, лента, «Далее») возвращает к ней.
     var explore by remember { mutableStateOf<List<Pair<Position, Move>>>(emptyList()) }
     var liveEval by remember { mutableStateOf<PositionEval?>(null) }
-    /** What the engine found for each position of the side line (and the one it starts from). */
+    /** Что движок нашёл для каждой позиции боковой ветки (и той, с которой она начинается). */
     val sideEvals = remember { androidx.compose.runtime.mutableStateMapOf<String, PositionEval>() }
 
     fun go(p: Int) {
@@ -133,8 +133,8 @@ fun ReviewScreen(
         } else {
             r.evals[ply + 1]
         }
-    // The arrow shows the best move for whoever is to move in the position on the board (after
-    // your move, your opponent's best reply). "Best" still shows what you could have played.
+    // Стрелка показывает лучший ход для того, чья очередь в позиции на доске (после
+    // вашего хода — лучший ответ соперника). Кнопка «Лучший» по-прежнему показывает, как можно было сыграть.
     val boardArrows =
         if (arrows && !showingBest && (!exploring || liveEval != null)) {
             listOfNotNull(
@@ -146,8 +146,8 @@ fun ReviewScreen(
             emptyList()
         }
 
-    // Stockfish keeps looking at your side line as you play it, deeper and deeper, so the arrow
-    // and the bar always show the best move there. Started the first time you move a piece.
+    // Stockfish продолжает анализировать вашу боковую ветку по мере игры, всё глубже, чтобы стрелка
+    // и шкала всегда показывали там лучший ход. Запускается при первом ходе фигурой.
     var engine by remember { mutableStateOf<Stockfish?>(null) }
     val lock = remember { Mutex() }
     LaunchedEffect(exploring) {
@@ -156,7 +156,7 @@ fun ReviewScreen(
     DisposableEffect(Unit) {
         onDispose { engine?.let { e -> thread { runCatching { e.stop() }.also { e.close() } } } }
     }
-    // The position the side line starts from already has the game's evaluation.
+    // У позиции, с которой начинается боковая ветка, уже есть оценка из партии.
     LaunchedEffect(exploring) {
         if (exploring && !showingBest) sideEvals.putIfAbsent(gamePos.fen(), PositionEval(listOf(r.evals[ply + 1])))
         if (!exploring) sideEvals.clear()
@@ -172,7 +172,7 @@ fun ReviewScreen(
             return@LaunchedEffect
         }
         lock.withLock {
-            // The coach needs the position before your move too (it can't judge the move without it).
+            // Тренеру нужна и позиция до вашего хода (без неё ход не оценить).
             val prev = beforePos
             if (prev != null && sideEvals[prev.fen()] == null && prev.legalMoves().isNotEmpty()) {
                 runCatching { kotlinx.coroutines.withContext(Dispatchers.IO) { e.analyse(prev.fen(), 16) } }
@@ -204,7 +204,7 @@ fun ReviewScreen(
         }
     }
 
-    // A sound for every step, not for the first screen.
+    // Звук на каждый шаг, но не при первом показе экрана.
     val firstShow = remember { booleanArrayOf(true) }
     LaunchedEffect(ply, showingBest) {
         if (firstShow[0]) {
@@ -214,7 +214,7 @@ fun ReviewScreen(
         }
         if (ply < 0) return@LaunchedEffect
         val m = if (showingBest) bestMove else r.game.moves[ply]
-        // A brilliant move gets its own sparkle instead of the plain move sound.
+        // Блестящий ход получает собственный звук вместо обычного звука хода.
         val brilliant = !showingBest && r.moves[ply].label == Label.Brilliant
         if (m != null) Sounds.play(if (brilliant) SoundEvent.Brilliant else Sounds.eventFor(positions[ply], m))
     }
@@ -222,12 +222,12 @@ fun ReviewScreen(
     Box(Modifier.fillMaxSize()) {
         ReviewBackground()
         Column(Modifier.fillMaxSize()) {
-            TopBar("Game Review", onBack = { AppModel.screen = Screen.Summary(o.saved.id) }) {
+            TopBar("Разбор партии", onBack = { AppModel.screen = Screen.Summary(o.saved.id) }) {
                 Box(Modifier.size(48.dp).clickable { flipped = !flipped }, contentAlignment = Alignment.Center) {
                     FlipIcon()
                 }
             }
-            // Coach and speech bubble.
+            // Тренер и облачко с репликой.
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -252,7 +252,7 @@ fun ReviewScreen(
                     }
                 }
             }
-            // Board with the eval bar.
+            // Доска со шкалой оценки.
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val boardSize = maxWidth - 18.dp
                 Row(Modifier.height(boardSize)) {
@@ -274,7 +274,7 @@ fun ReviewScreen(
             Box(Modifier.background(if (backgroundIsDark) Color.Transparent else C.bg.copy(alpha = 0.88f))) {
                 MoveStrip(o, ply, onPick = { go(it) })
             }
-            // The free space under the moves: swipe left for the next move, right for the one before.
+            // Свободное место под ходами: свайп влево — следующий ход, вправо — предыдущий.
             Box(
                 Modifier.weight(1f).fillMaxWidth().pointerInput(ply, exploring) {
                     var dx = 0f
@@ -284,33 +284,34 @@ fun ReviewScreen(
                             if (dx < -60f) {
                                 go(ply + 1)
                             } else if (dx > 60f) {
-                                // In a side line: one of your moves back first.
+                                // В боковой ветке сначала откатывается один ваш ход.
                                 if (explore.isNotEmpty()) explore = explore.dropLast(1) else go(ply - 1)
                             }
                         },
                     ) { _, d -> dx += d }
                 },
             )
-            // Bottom bar.
+            // Нижняя панель.
             Row(
                 Modifier.fillMaxWidth().background(C.bar).padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BarButton("Show", on = arrows, enabled = true) { arrows = !arrows }
+                BarButton("Стрелка", "Show", on = arrows, enabled = true) { arrows = !arrows }
                 BarButton(
+                    "Лучший",
                     "Best",
                     on = showingBest,
                     enabled = !exploring && mr != null && bestMove != null && mr.label != Label.Best && mr.label != Label.Book,
                 ) {
                     showBest = !showBest
                 }
-                BarButton("Share", on = false, enabled = true) {
+                BarButton("Отправить", "Share", on = false, enabled = true) {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r.game.toPgn())
-                    context.startActivity(Intent.createChooser(send, "Share PGN"))
+                    context.startActivity(Intent.createChooser(send, "Поделиться PGN"))
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
-                    GreenButton(if (exploring) "Back to game" else if (ply >= last) "Done" else "Next", height = 52.dp) {
+                    GreenButton(if (exploring) "К партии" else if (ply >= last) "Готово" else "Далее", height = 52.dp) {
                         if (exploring) {
                             explore = emptyList()
                         } else if (ply >=
@@ -411,6 +412,7 @@ private fun Chevron(
 @Composable
 private fun BarButton(
     text: String,
+    icon: String,
     on: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -429,7 +431,7 @@ private fun BarButton(
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // All three icons share one stroke width, round ends and outline style.
+        // У всех трёх значков одинаковая толщина линии, скруглённые концы и контурный стиль.
         Canvas(Modifier.size(24.dp)) {
             val st = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val u = size.width / 24f
@@ -439,7 +441,7 @@ private fun BarButton(
                 y: Float,
             ) = Offset(x * u, y * u)
             val p = Path()
-            when (text) {
+            when (icon) {
                 "Show" -> {
                     p.moveTo(5f * u, 19f * u)
                     p.lineTo(18f * u, 6f * u)
@@ -477,7 +479,7 @@ private fun FlipIcon() {
     }
 }
 
-/** What the coach says for move [p] (or the engine's best move there when [best]). */
+/** Что говорит тренер о ходе [p] (или о лучшем ходе движка в этой позиции при [best]). */
 @Composable
 private fun BubbleBody(
     o: Opened,
@@ -489,15 +491,15 @@ private fun BubbleBody(
     val mr = if (p >= 0) r.moves[p] else null
     if (mr == null) {
         Text(
-            r.opening?.let { "This game opened with the $it. Tap next to step through it." }
-                ?: "Tap next to step through the game.",
+            r.opening?.let { "Партия началась с дебюта «$it». Нажмите «Далее», чтобы пройти её по шагам." }
+                ?: "Нажмите «Далее», чтобы пройти партию по шагам.",
             style = body(14, FontWeight.Medium, C.bubbleText),
         )
         return
     }
     val words =
         if (best) {
-            Explain.Words("${mr.bestSan} is best", "This is what the engine would have played.")
+            Explain.Words("${mr.bestSan} — лучший ход", "Так сыграл бы движок.")
         } else {
             Explain.move(r, p, mr.white == o.saved.meWhite)
         }
@@ -529,8 +531,8 @@ private fun chipBg(on: Boolean): Color {
 }
 
 /**
- * The coach on your own side line: judges your last move the same way as the game's moves,
- * once Stockfish has looked at the positions before and after it.
+ * Тренер в вашей боковой ветке: оценивает ваш последний ход так же, как ходы партии,
+ * когда Stockfish проанализирует позиции до и после него.
  */
 @Composable
 private fun SideBubble(
@@ -546,9 +548,9 @@ private fun SideBubble(
     val ea = evals[after.fen()]
     if (eb == null || ea == null) {
         Column {
-            Text(figurine(before.san(m), before.white) + " — let me look at that…", style = body(16, FontWeight.Bold, C.bubbleText))
+            Text(figurine(before.san(m), before.white) + " — сейчас посмотрю…", style = body(16, FontWeight.Bold, C.bubbleText))
             Spacer(Modifier.height(4.dp))
-            Text("Your own moves now. Back to game, or step through the game, to leave.", style = body(14, color = C.bubbleText))
+            Text("Сейчас вы играете свои ходы. Чтобы выйти, нажмите «К партии» или пройдите по ходам партии.", style = body(14, color = C.bubbleText))
         }
         return
     }

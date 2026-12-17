@@ -57,13 +57,13 @@ import com.verisonder.sonderchess.core.Move
 import com.verisonder.sonderchess.core.Pgn
 import com.verisonder.sonderchess.core.Position
 
-private val tabs = listOf("Board", "Pieces", "Background", "Sounds", "More")
+private val tabs = listOf("Доска", "Фигуры", "Фон", "Звуки", "Ещё")
 
-/** A middlegame for the preview, so arrows, highlights and sounds have something to show. */
+/** Миттельшпиль для превью, чтобы стрелкам, подсветке и звукам было что показать. */
 private const val SAMPLE =
     "[FEN \"r4rk1/1bpR1p2/1p2pQp1/p1q1P2p/P1P4P/5N2/2P2PP1/3R2K1 w - - 0 1\"]\n\n1. Kh2 *"
 
-/** Board, pieces, background, sounds and board options, with a live board on top. */
+/** Доска, фигуры, фон, звуки и параметры доски с живой доской сверху. */
 @Composable
 fun ThemeScreen() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -72,7 +72,7 @@ fun ThemeScreen() {
     Box(Modifier.fillMaxSize()) {
         if (tab == 2) ReviewBackground()
         Column(Modifier.fillMaxSize()) {
-            TopBar("Theme", onBack = { AppModel.screen = Screen.Home })
+            TopBar("Тема", onBack = { AppModel.screen = Screen.Home })
             Box(Modifier.padding(horizontal = 12.dp)) {
                 if (tab >= 3 && sample != null) {
                     val before = sample.positions()[0]
@@ -176,7 +176,7 @@ private fun BackgroundTab() {
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) AppModel.saveBackground(uri)
         }
-    Title(if (AppModel.background == "custom") "Your picture" else Backgrounds.style(AppModel.background).name)
+    Title(if (AppModel.background == "custom") "Ваше фото" else Backgrounds.style(AppModel.background).name)
     LazyVerticalGrid(
         columns = GridCells.Fixed(5),
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -229,7 +229,7 @@ private fun SoundsTab() {
     }
 }
 
-/** Plays a short run of a set's sounds: move, capture, check. */
+/** Проигрывает короткую серию звуков набора: ход, взятие, шах. */
 private fun playSample(id: String) {
     Sounds.preload(id)
     val h = android.os.Handler(android.os.Looper.getMainLooper())
@@ -243,17 +243,17 @@ private fun MoreTab() {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
             Spacer(Modifier.height(8.dp))
-            Toggle("Coordinates", "Letters and numbers on the board edge", AppModel.coordinates) { AppModel.useCoordinates(it) }
+            Toggle("Координаты", "Буквы и цифры по краям доски", AppModel.coordinates) { AppModel.useCoordinates(it) }
             Toggle(
-                "Highlight the last move",
-                "Colour the squares it moved between",
+                "Подсвечивать последний ход",
+                "Закрашивать клетки, между которыми он сделан",
                 AppModel.highlightLast,
             ) { AppModel.useHighlightLast(it) }
-            Toggle("Show best-move arrows", "On when a review opens", AppModel.showArrows) { AppModel.useShowArrows(it) }
+            Toggle("Стрелки лучших ходов", "Включены при открытии разбора", AppModel.showArrows) { AppModel.useShowArrows(it) }
             Spacer(Modifier.height(14.dp))
-            Text("Piece animation", style = body(16, FontWeight.Bold))
+            Text("Анимация фигур", style = body(16, FontWeight.Bold))
             Spacer(Modifier.height(8.dp))
-            SlidingSegments(listOf("Off", "Slow", "Normal", "Fast"), AppModel.animation, height = 40.dp) { AppModel.useAnimation(it) }
+            SlidingSegments(listOf("Выкл.", "Медленно", "Обычно", "Быстро"), AppModel.animation, height = 40.dp) { AppModel.useAnimation(it) }
             Spacer(Modifier.height(24.dp))
         }
     }

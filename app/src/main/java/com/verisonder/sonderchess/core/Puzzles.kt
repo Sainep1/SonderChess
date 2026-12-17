@@ -5,9 +5,8 @@ import kotlin.math.pow
 import kotlin.random.Random
 
 /**
- * One puzzle from the Lichess puzzle database (CC0). As in Lichess: [fen] is the position
- * before the opponent's move, [moves] starts with that move, and you play every second move
- * after it.
+ * Одна задача из базы задач Lichess (CC0). Как и в Lichess: [fen] — позиция до хода
+ * соперника, [moves] начинается с этого хода, а затем вы играете каждый второй ход.
  */
 data class OfflinePuzzle(
     val id: String,
@@ -17,13 +16,13 @@ data class OfflinePuzzle(
     val themes: List<String>,
 )
 
-/** The puzzles shipped with the app, sorted by rating, and how to pick and score them. */
+/** Задачи, поставляемые с приложением, отсортированные по рейтингу, и способ их выбора и оценки. */
 class PuzzleBook(
     val puzzles: List<OfflinePuzzle>,
 ) {
     /**
-     * A puzzle near [rating] you haven't seen ([seen] holds ids), widening the window when the
-     * close ones are used up.
+     * Ещё не виденная задача с рейтингом около [rating] ([seen] хранит id); окно поиска
+     * расширяется, когда близкие задачи заканчиваются.
      */
     fun pick(
         rating: Int,
@@ -38,7 +37,7 @@ class PuzzleBook(
     }
 
     companion object {
-        /** Reads the tab-separated list: id, FEN, moves (UCI), rating, themes. */
+        /** Читает список с разделителем-табуляцией: id, FEN, ходы (UCI), рейтинг, темы. */
         fun parse(text: String): PuzzleBook =
             PuzzleBook(
                 text
@@ -63,8 +62,8 @@ class PuzzleBook(
             )
 
         /**
-         * Your new puzzle rating: Elo against the puzzle's rating. [solved] means solved
-         * cleanly, with no wrong move, hint or shown solution. Moves faster while you are new.
+         * Ваш новый рейтинг в задачах: Эло относительно рейтинга задачи. [solved] — решена
+         * чисто: без неверных ходов, подсказок и показанного решения. Пока вы новичок, меняется быстрее.
          */
         fun newRating(
             yours: Int,
@@ -77,32 +76,32 @@ class PuzzleBook(
             return (yours + k * ((if (solved) 1.0 else 0.0) - expected)).toInt().coerceIn(100, 3300)
         }
 
-        /** A short name for the puzzle's main idea, from its themes. */
+        /** Короткое название главной идеи задачи по её темам. */
         fun title(themes: List<String>): String {
             val mate = themes.firstOrNull { it.startsWith("mateIn") }?.removePrefix("mateIn")
-            if (mate != null) return "Mate in $mate"
+            if (mate != null) return "Мат в $mate"
             val names =
                 linkedMapOf(
-                    "fork" to "Fork",
-                    "pin" to "Pin",
-                    "skewer" to "Skewer",
-                    "discoveredAttack" to "Discovered attack",
-                    "doubleCheck" to "Double check",
-                    "sacrifice" to "Sacrifice",
-                    "deflection" to "Deflection",
-                    "attraction" to "Attraction",
-                    "hangingPiece" to "Hanging piece",
-                    "trappedPiece" to "Trapped piece",
-                    "promotion" to "Promotion",
-                    "zugzwang" to "Zugzwang",
-                    "quietMove" to "Quiet move",
-                    "defensiveMove" to "Defend",
-                    "endgame" to "Endgame",
-                    "crushing" to "Win material",
-                    "advantage" to "Get the advantage",
-                    "equality" to "Hold the balance",
+                    "fork" to "Вилка",
+                    "pin" to "Связка",
+                    "skewer" to "Линейный удар",
+                    "discoveredAttack" to "Вскрытое нападение",
+                    "doubleCheck" to "Двойной шах",
+                    "sacrifice" to "Жертва",
+                    "deflection" to "Отвлечение",
+                    "attraction" to "Завлечение",
+                    "hangingPiece" to "Висящая фигура",
+                    "trappedPiece" to "Пойманная фигура",
+                    "promotion" to "Превращение",
+                    "zugzwang" to "Цугцванг",
+                    "quietMove" to "Тихий ход",
+                    "defensiveMove" to "Защита",
+                    "endgame" to "Эндшпиль",
+                    "crushing" to "Выиграйте материал",
+                    "advantage" to "Получите преимущество",
+                    "equality" to "Удержите равновесие",
                 )
-            return names.entries.firstOrNull { it.key in themes }?.value ?: "Find the best move"
+            return names.entries.firstOrNull { it.key in themes }?.value ?: "Найдите лучший ход"
         }
     }
 }

@@ -68,11 +68,11 @@ class CoreTest {
                             }.toList(),
                     )
                 }.toList()
-        // A saved game is stored as its own PGN; reading it back must give the same moves.
+        // Сохранённая партия хранится как собственный PGN; при чтении обратно ходы должны совпасть.
         assertEquals(game.moves, Pgn.parse(game.toPgn()).moves)
         val book = OpeningBook.parse(File("src/main/assets/openings.tsv").readText())
         val r = Classifier.review(game, evals, book)
-        // Chess.com: 78.3 / 72.6, two brilliant moves for White (26.Rad1, 27.Rxe6), two book moves each.
+        // Chess.com: 78.3 / 72.6, два блестящих хода у белых (26.Rad1, 27.Rxe6), по два дебютных хода у каждого.
         assertEquals(78.3, r.accuracyWhite, 2.5)
         assertEquals(72.6, r.accuracyBlack, 2.5)
         val stops = generateSequence(-1) { p -> if (p >= r.moves.lastIndex) null else nextKeyMove(r.moves, p) }.drop(1).toList()
@@ -98,11 +98,11 @@ class CoreTest {
         assertEquals("b", book.pick(1450, emptySet())?.id)
         assertEquals("a", book.pick(1450, setOf("b"))?.id)
         assertEquals(
-            "Mate in 2",
+            "Мат в 2",
             com.verisonder.sonderchess.core.PuzzleBook
                 .title(book.puzzles[1].themes),
         )
-        // Solving one rated above you raises your rating; failing one below lowers it.
+        // Решение задачи с рейтингом выше вашего повышает рейтинг; провал более лёгкой понижает.
         assertTrue(
             com.verisonder.sonderchess.core.PuzzleBook
                 .newRating(1200, 1500, true, 30) > 1200,

@@ -1,8 +1,8 @@
 package com.verisonder.sonderchess.core
 
 /**
- * The coach's words for a move: a headline ("Nf3 is excellent") and one short line about
- * what the move did. [mine] is true when the move was played by the person reviewing.
+ * Слова тренера о ходе: заголовок («Nf3 — отличный ход») и одна короткая строка о том,
+ * что сделал ход. [mine] равно true, если ход сыграл тот, кто разбирает партию.
  */
 object Explain {
     data class Words(
@@ -21,28 +21,27 @@ object Explain {
         val after = ps[index + 1]
         val m = review.game.moves[index]
         val headline = "${mr.san} ${mr.label.phrase}"
-        val you = if (mine) "You" else "Your opponent"
-        val your = if (mine) "your" else "their"
+        val you = if (mine) "Вы" else "Соперник"
         val piece = Piece.name(Math.abs(before[m.from]))
         val captured =
             when {
-                before[m.to] != 0 -> Piece.name(Math.abs(before[m.to]))
-                before.isCapture(m) -> "pawn"
+                before[m.to] != 0 -> Piece.nameAcc(Math.abs(before[m.to]))
+                before.isCapture(m) -> "пешку"
                 else -> null
             }
         val line =
             when (mr.label) {
-                Label.Book -> mr.opening?.let { "A known opening move: the $it." } ?: "A well-known opening move."
+                Label.Book -> mr.opening?.let { "Известный дебютный ход: $it." } ?: "Известный дебютный ход."
                 Label.Brilliant ->
                     if (captured != null) {
-                        "$you gave up material on purpose, and it works. A real sacrifice."
+                        "$you ${verb(mine, "пожертвовали", "пожертвовал")} материалом намеренно, и это работает. Настоящая жертва."
                     } else {
-                        "$you left a piece hanging on purpose. The engine agrees: it holds."
+                        "$you ${verb(mine, "оставили", "оставил")} фигуру под боем намеренно. Движок согласен: позиция держится."
                     }
-                Label.Great -> "The only move that keeps the edge. Everything else is worse."
-                Label.Best, Label.Excellent, Label.Good -> goodLine(mr, before, after, m, you, your, piece, captured)
-                Label.Inaccuracy, Label.Mistake, Label.Blunder -> badLine(mr, after, you, your)
-                Label.Miss -> "${mr.bestSan ?: "Another move"} would have punished the last move. That chance is gone now."
+                Label.Great -> "Единственный ход, сохраняющий преимущество. Остальные хуже."
+                Label.Best, Label.Excellent, Label.Good -> goodLine(mr, before, after, m, you, mine, piece, captured)
+                Label.Inaccuracy, Label.Mistake, Label.Blunder -> badLine(mr, after)
+                Label.Miss -> "${mr.bestSan ?: "Другой ход"} наказал бы за предыдущий ход. Теперь этот шанс упущен."
             }
         return Words(headline, line)
     }
@@ -53,54 +52,57 @@ object Explain {
         after: Position,
         m: Move,
         you: String,
-        your: String,
+        mine: Boolean,
         piece: String,
         captured: String?,
     ): String {
-        val close = if (mr.label == Label.Best) "" else " Close to the best move."
+        val close = if (mr.label == Label.Best) "" else " Близко к лучшему ходу."
+        val take = verb(mine, "забираете", "забирает")
         return when {
-            after.isCheckmate() -> "Checkmate. Game over."
-            before.isCastle(m) -> "Castling: the king is safer and a rook joins the game.$close"
-            m.promo != Piece.NONE -> "The pawn makes it to the end and becomes a ${Piece.name(m.promo)}.$close"
-            captured != null && after.inCheck() -> "$you ${verb(you, "take")} the $captured, with check.$close"
-            captured != null -> "$you ${verb(you, "take")} the $captured.$close"
-            after.inCheck() -> "Check! The king has to deal with it.$close"
-            isDevelopment(before, m) -> "Developing the $piece toward the center.$close"
+            after.isCheckmate() -> "Мат. Партия окончена."
+            before.isCastle(m) -> "Рокировка: король в безопасности, а ладья вступает в игру.$close"
+            m.promo != Piece.NONE -> "Пешка дошла до конца и превращается в ${Piece.nameAcc(m.promo)}.$close"
+            captured != null && after.inCheck() -> "$you $take $captured, с шахом.$close"
+            captured != null -> "$you $take $captured.$close"
+            after.inCheck() -> "Шах! Королю нужно с ним разобраться.$close"
+            isDevelopment(before, m) -> "Развитие: ${cap(piece)} выходит к центру.$close"
             Math.abs(before[m.from]) == Piece.PAWN && fileOf(m.to) in 2..5 && before.fullmove <= 12 ->
-                "A pawn grabs space in the center.$close"
-            mr.label == Label.Best -> "The engine's top choice here."
-            else -> "A solid move that keeps $your position healthy."
+                "Пешка занимает пространство в центре.$close"
+            mr.label == Label.Best -> "Первый выбор движка в этой позиции."
+            else -> "Надёжный ход, позиция остаётся здоровой."
         }
     }
 
     private fun badLine(
         mr: MoveReview,
         after: Position,
-        you: String,
-        your: String,
     ): String {
-        val better = mr.bestSan?.let { "$it was better." } ?: "There was a better move."
+        val better = mr.bestSan?.let { "Лучше было $it." } ?: "Был ход получше."
         val hang = if (after.isCheckmate()) 0 else after.hanging(mr.white)
         return when {
-            mr.evalAfter.score.let { (if (mr.white) -it else it) >= 9000 } -> "This walks into a forced mate. $better"
-            hang >= 3 -> "It leaves $your ${hangingName(after, mr.white)} open to capture. $better"
-            mr.label == Label.Inaccuracy -> "Not terrible, but it lets the advantage slip a little. $better"
-            else -> "This hands the other side a big edge. $better"
+            mr.evalAfter.score.let { (if (mr.white) -it else it) >= 9000 } -> "Ход ведёт к вынужденному мату. $better"
+            hang >= 3 -> "${cap(hangingName(after, mr.white))} остаётся под боем. $better"
+            mr.label == Label.Inaccuracy -> "Не страшно, но преимущество немного ускользает. $better"
+            else -> "Это даёт другой стороне большое преимущество. $better"
         }
     }
 
-    /** "You take" / "Your opponent takes". */
+    /** Форма глагола под подлежащее: «Вы забираете» / «Соперник забирает». */
     private fun verb(
-        subject: String,
-        base: String,
-    ) = if (subject == "You") base else base + "s"
+        mine: Boolean,
+        you: String,
+        other: String,
+    ) = if (mine) you else other
+
+    /** Первая буква заглавная. */
+    private fun cap(s: String) = s.replaceFirstChar { it.uppercase() }
 
     private fun hangingName(
         p: Position,
         owner: Boolean,
     ): String {
         var best = 0
-        var name = "piece"
+        var name = "фигура"
         for (s in 0 until 64) {
             val v = p[s]
             if (v == 0 || (v > 0) != owner) continue
@@ -109,7 +111,7 @@ object Explain {
             val g = p.see(s)
             if (g > best) {
                 best = g
-                name = "${Piece.name(t)} on ${sqName(s)}"
+                name = "${Piece.name(t)} на ${sqName(s)}"
             }
         }
         return name
@@ -125,7 +127,7 @@ object Explain {
         return rankOf(m.from) == home && before.fullmove <= 15
     }
 
-    /** One line for the summary card. */
+    /** Одна строка для карточки итогов. */
     fun summary(
         review: Review,
         meWhite: Boolean,
@@ -137,14 +139,14 @@ object Explain {
         val result = review.game.result
         val won = (result == "1-0" && meWhite) || (result == "0-1" && !meWhite)
         return when {
-            brilliant > 0 && won -> "A brilliant move and a win. You were cooking! Let's review."
-            brilliant > 0 -> "You found a brilliant move in this one. Let's take a look."
-            won && blunders == 0 && acc >= 80 -> "Clean, accurate and a win. Great game!"
-            won && blunders > 0 -> "You won, but there were a few slips on the way. Let's find them."
-            won -> "A win! Let's see where it could have been even smoother."
-            result == "1/2-1/2" -> "A draw. Let's see where the winning chances were."
-            blunders > 0 -> "Bouncing back from a worse position is hard. Let's see where it turned."
-            else -> "A close fight. Let's see what decided it."
+            brilliant > 0 && won -> "Блестящий ход и победа. Вы были в ударе! Давайте разберём партию."
+            brilliant > 0 -> "В этой партии вы нашли блестящий ход. Давайте посмотрим."
+            won && blunders == 0 && acc >= 80 -> "Чисто, точно и с победой. Отличная партия!"
+            won && blunders > 0 -> "Вы победили, но по пути были промахи. Давайте их найдём."
+            won -> "Победа! Посмотрим, где можно было сыграть ещё глаже."
+            result == "1/2-1/2" -> "Ничья. Посмотрим, где были шансы на победу."
+            blunders > 0 -> "Вернуться из худшей позиции непросто. Посмотрим, где всё переломилось."
+            else -> "Упорная борьба. Посмотрим, что решило исход."
         }
     }
 }

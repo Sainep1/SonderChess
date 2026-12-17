@@ -1,11 +1,11 @@
 package com.verisonder.sonderchess.core
 
 /**
- * A small, complete chess core: positions, legal moves, SAN, FEN. Plain Kotlin with no
- * Android imports, so it is unit-tested on the JVM.
+ * Небольшое, но полное шахматное ядро: позиции, легальные ходы, SAN, FEN. Чистый Kotlin без
+ * импортов Android, поэтому покрывается юнит-тестами на JVM.
  *
- * Squares are 0..63 with a1 = 0, b1 = 1 … h8 = 63. Pieces are ints: 0 empty, 1..6 white
- * P N B R Q K, -1..-6 black.
+ * Поля нумеруются 0..63: a1 = 0, b1 = 1 … h8 = 63. Фигуры задаются числами: 0 пусто, 1..6 белые
+ * P N B R Q K, -1..-6 чёрные.
  */
 object Piece {
     const val NONE = 0
@@ -16,7 +16,7 @@ object Piece {
     const val QUEEN = 5
     const val KING = 6
 
-    /** Rough material value in pawns, used for sacrifice detection. */
+    /** Примерная материальная ценность в пешках, нужна для поиска жертв. */
     fun value(type: Int) =
         when (type) {
             PAWN -> 1
@@ -29,14 +29,27 @@ object Piece {
 
     fun letter(type: Int) = " PNBRQK"[type]
 
+    /** Название фигуры в именительном падеже: «конь». */
     fun name(type: Int) =
         when (type) {
-            PAWN -> "pawn"
-            KNIGHT -> "knight"
-            BISHOP -> "bishop"
-            ROOK -> "rook"
-            QUEEN -> "queen"
-            KING -> "king"
+            PAWN -> "пешка"
+            KNIGHT -> "конь"
+            BISHOP -> "слон"
+            ROOK -> "ладья"
+            QUEEN -> "ферзь"
+            KING -> "король"
+            else -> ""
+        }
+
+    /** Название фигуры в винительном падеже: «коня». */
+    fun nameAcc(type: Int) =
+        when (type) {
+            PAWN -> "пешку"
+            KNIGHT -> "коня"
+            BISHOP -> "слона"
+            ROOK -> "ладью"
+            QUEEN -> "ферзя"
+            KING -> "короля"
             else -> ""
         }
 }
@@ -81,11 +94,11 @@ data class Move(
 
 class Position private constructor(
     val board: IntArray,
-    /** true = white to move. */
+    /** true = ход белых. */
     val white: Boolean,
-    /** Bits: 1 white O-O, 2 white O-O-O, 4 black O-O, 8 black O-O-O. */
+    /** Биты: 1 белая O-O, 2 белая O-O-O, 4 чёрная O-O, 8 чёрная O-O-O. */
     val castling: Int,
-    /** En-passant target square or -1. */
+    /** Целевое поле взятия на проходе или -1. */
     val ep: Int,
     val halfmove: Int,
     val fullmove: Int,
@@ -98,13 +111,13 @@ class Position private constructor(
         return -1
     }
 
-    /** Is [s] attacked by the side [byWhite]? */
+    /** Бьётся ли поле [s] стороной [byWhite]? */
     fun attacked(
         s: Int,
         byWhite: Boolean,
     ): Boolean = attackers(s, byWhite).isNotEmpty()
 
-    /** Squares of [byWhite]'s pieces that attack [s]. */
+    /** Поля фигур стороны [byWhite], которые бьют поле [s]. */
     fun attackers(
         s: Int,
         byWhite: Boolean,
@@ -113,7 +126,7 @@ class Position private constructor(
         val sign = if (byWhite) 1 else -1
         val f = fileOf(s)
         val r = rankOf(s)
-        // Pawns: a white pawn attacks upward, so it sits one rank below.
+        // Пешки: белая пешка бьёт вверх, поэтому стоит на горизонтали ниже.
         val pr = if (byWhite) r - 1 else r + 1
         if (pr in 0..7) {
             for (df in intArrayOf(-1, 1)) {
@@ -162,7 +175,7 @@ class Position private constructor(
         return k >= 0 && attacked(k, !white)
     }
 
-    /** All pseudo-legal moves, then filtered to legal ones. */
+    /** Все псевдолегальные ходы, затем отфильтрованные до легальных. */
     fun legalMoves(): List<Move> =
         pseudoMoves().filter { m ->
             val n = play(m)
@@ -299,7 +312,7 @@ class Position private constructor(
 
     fun isCastle(m: Move): Boolean = Math.abs(board[m.from]) == Piece.KING && Math.abs(m.to - m.from) == 2
 
-    /** Plays [m] (assumed legal) and returns the new position. */
+    /** Делает ход [m] (считается легальным) и возвращает новую позицию. */
     fun play(m: Move): Position {
         val b = board.copyOf()
         val p = b[m.from]
@@ -335,7 +348,7 @@ class Position private constructor(
         return Position(b, !white, c, newEp, half, if (white) fullmove else fullmove + 1)
     }
 
-    /** Standard algebraic notation for a legal move. */
+    /** Стандартная алгебраическая запись (SAN) легального хода. */
     fun san(m: Move): String {
         val p = Math.abs(board[m.from])
         val sb = StringBuilder()
@@ -368,7 +381,7 @@ class Position private constructor(
         return sb.toString()
     }
 
-    /** Finds the legal move written as [text] in SAN (tolerant of +, #, !, ?, and "0-0"). */
+    /** Находит легальный ход, записанный как [text] в SAN (терпимо к +, #, !, ? и «0-0»). */
     fun parseSan(text: String): Move? {
         val clean = text.trim().replace("0", "O").trimEnd('+', '#', '!', '?')
         return legalMoves().firstOrNull { san(it).trimEnd('+', '#') == clean }
@@ -409,22 +422,22 @@ class Position private constructor(
         return sb.toString()
     }
 
-    /** Board, side and castling: the key for opening-book lookups. */
+    /** Доска, сторона и рокировки: ключ для поиска в дебютной книге. */
     fun bookKey(): String = fen().split(' ').take(3).joinToString(" ")
 
-    /** The same position with the other side to move (no en passant). For threat checks. */
+    /** Та же позиция с ходом другой стороны (без взятия на проходе). Для проверки угроз. */
     fun passTurn(): Position = Position(board, !white, castling, -1, halfmove, fullmove)
 
-    /** Legal captures landing on [s]. */
+    /** Легальные взятия на поле [s]. */
     fun capturesOn(s: Int): List<Move> {
         if (board[s] == 0) return emptyList()
         return legalMoves().filter { it.to == s }
     }
 
     /**
-     * Static exchange on [s] for the side to move: what it wins by capturing there and letting
-     * both sides keep recapturing with their cheapest piece (either side may stop). 0 when
-     * capturing doesn't pay.
+     * Статический размен на поле [s] для стороны, чей ход: сколько она выигрывает, взяв там
+     * фигуру, если обе стороны продолжают брать самой дешёвой фигурой (любая может остановиться).
+     * 0, если брать невыгодно.
      */
     fun see(s: Int): Int {
         val caps = capturesOn(s)
@@ -439,8 +452,8 @@ class Position private constructor(
     }
 
     /**
-     * The most the side to move could win by capturing one of [owner]'s pieces (pawns and
-     * king aside) right now.
+     * Максимум, который сторона, чей ход, может выиграть прямо сейчас, взяв одну из фигур
+     * стороны [owner] (кроме пешек и короля).
      */
     fun hanging(owner: Boolean): Int {
         if (white == owner) return 0
@@ -455,7 +468,7 @@ class Position private constructor(
         return best
     }
 
-    /** Total material of one side in pawns (king excluded). */
+    /** Суммарный материал одной стороны в пешках (без короля). */
     fun material(ofWhite: Boolean): Int {
         var t = 0
         for (p in board) if (p != 0 && (p > 0) == ofWhite && Math.abs(p) != Piece.KING) t += Piece.value(Math.abs(p))
@@ -506,7 +519,7 @@ class Position private constructor(
                     ch.isDigit() -> f += ch - '0'
                     else -> {
                         val type = " PNBRQK".indexOf(ch.uppercaseChar())
-                        require(type > 0) { "Bad FEN piece $ch" }
+                        require(type > 0) { "Неверная фигура в FEN: $ch" }
                         b[sq(f, r)] = if (ch.isUpperCase()) type else -type
                         f++
                     }

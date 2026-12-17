@@ -3,7 +3,7 @@ package com.verisonder.sonderchess.ui
 import androidx.compose.ui.graphics.Color
 import com.verisonder.sonderchess.R
 
-/** Board colours: light and dark squares. */
+/** Цвета доски: светлые и тёмные клетки. */
 data class BoardTheme(
     val id: String,
     val name: String,
@@ -12,7 +12,7 @@ data class BoardTheme(
 )
 
 /**
- * A piece set: drawables in the order P N B R Q K for White, then the same for Black.
+ * Набор фигур: ресурсы в порядке P N B R Q K для белых, затем так же для чёрных.
  */
 data class PieceSet(
     val id: String,
@@ -24,26 +24,26 @@ data class PieceSet(
 object Themes {
     val boards =
         listOf(
-            BoardTheme("brown", "Brown", Color(0xFFEDD5AF), Color(0xFFB88662)),
-            BoardTheme("green", "Green", Color(0xFFEBECD0), Color(0xFF739552)),
-            BoardTheme("walnut", "Walnut", Color(0xFFE8C99B), Color(0xFF9C6A3E)),
-            BoardTheme("navy", "Navy", Color(0xFF6B7A90), Color(0xFF2A3346)),
-            BoardTheme("ice", "Ice", Color(0xFFE6EEF5), Color(0xFF8FB2CF)),
-            BoardTheme("grey", "Grey", Color(0xFFCFCFCF), Color(0xFF8C8C8C)),
-            BoardTheme("sky", "Sky", Color(0xFFF1F4F8), Color(0xFFBCD0E3)),
-            BoardTheme("stone", "Stone", Color(0xFFC9CCCF), Color(0xFF8F9499)),
-            BoardTheme("slate", "Slate", Color(0xFF8A8A8A), Color(0xFF4E4E4E)),
-            BoardTheme("coral", "Coral", Color(0xFFF7D6B0), Color(0xFFD4743A)),
-            BoardTheme("tournament", "Tournament", Color(0xFFF5F5F5), Color(0xFF5E9A3A)),
-            BoardTheme("sand", "Sand", Color(0xFFDDD5C0), Color(0xFF8E887C)),
-            BoardTheme("purple", "Purple", Color(0xFFF0F0F2), Color(0xFF8977BA)),
-            BoardTheme("night", "Night", Color(0xFF7A7A7A), Color(0xFF5A5A5A)),
-            BoardTheme("emerald", "Emerald", Color(0xFFF1F1EC), Color(0xFF2E6B4E)),
-            BoardTheme("oak", "Oak", Color(0xFFD9A867), Color(0xFF8A4F27)),
-            BoardTheme("cherry", "Cherry", Color(0xFFF0C9A0), Color(0xFF9A3B26)),
-            BoardTheme("marine", "Marine", Color(0xFFEFEDD8), Color(0xFF4C709A)),
-            BoardTheme("pink", "Pink", Color(0xFFF5DDE3), Color(0xFFC77D95)),
-            BoardTheme("red", "Red", Color(0xFFF2DCC8), Color(0xFFB8574A)),
+            BoardTheme("brown", "Коричневая", Color(0xFFEDD5AF), Color(0xFFB88662)),
+            BoardTheme("green", "Зелёная", Color(0xFFEBECD0), Color(0xFF739552)),
+            BoardTheme("walnut", "Ореховая", Color(0xFFE8C99B), Color(0xFF9C6A3E)),
+            BoardTheme("navy", "Тёмно-синяя", Color(0xFF6B7A90), Color(0xFF2A3346)),
+            BoardTheme("ice", "Ледяная", Color(0xFFE6EEF5), Color(0xFF8FB2CF)),
+            BoardTheme("grey", "Серая", Color(0xFFCFCFCF), Color(0xFF8C8C8C)),
+            BoardTheme("sky", "Небесная", Color(0xFFF1F4F8), Color(0xFFBCD0E3)),
+            BoardTheme("stone", "Каменная", Color(0xFFC9CCCF), Color(0xFF8F9499)),
+            BoardTheme("slate", "Сланцевая", Color(0xFF8A8A8A), Color(0xFF4E4E4E)),
+            BoardTheme("coral", "Коралловая", Color(0xFFF7D6B0), Color(0xFFD4743A)),
+            BoardTheme("tournament", "Турнирная", Color(0xFFF5F5F5), Color(0xFF5E9A3A)),
+            BoardTheme("sand", "Песочная", Color(0xFFDDD5C0), Color(0xFF8E887C)),
+            BoardTheme("purple", "Фиолетовая", Color(0xFFF0F0F2), Color(0xFF8977BA)),
+            BoardTheme("night", "Ночная", Color(0xFF7A7A7A), Color(0xFF5A5A5A)),
+            BoardTheme("emerald", "Изумрудная", Color(0xFFF1F1EC), Color(0xFF2E6B4E)),
+            BoardTheme("oak", "Дубовая", Color(0xFFD9A867), Color(0xFF8A4F27)),
+            BoardTheme("cherry", "Вишнёвая", Color(0xFFF0C9A0), Color(0xFF9A3B26)),
+            BoardTheme("marine", "Морская", Color(0xFFEFEDD8), Color(0xFF4C709A)),
+            BoardTheme("pink", "Розовая", Color(0xFFF5DDE3), Color(0xFFC77D95)),
+            BoardTheme("red", "Красная", Color(0xFFF2DCC8), Color(0xFFB8574A)),
         )
 
     val pieces =
@@ -68,7 +68,7 @@ object Themes {
                     R.drawable.piece_bk,
                 ),
             ),
-            png("warm", "Warm"),
+            png("warm", "Тёплый"),
             png("classic", "Classic"),
             png("chessnut", "Chessnut"),
             png("merida", "Merida"),

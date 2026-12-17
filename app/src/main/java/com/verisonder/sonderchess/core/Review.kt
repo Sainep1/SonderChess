@@ -2,45 +2,49 @@ package com.verisonder.sonderchess.core
 
 import kotlin.math.exp
 
-/** Move labels, best to worst, with their badge colour (ARGB) and symbol. */
+/** Оценки ходов от лучшей к худшей: цвет значка (ARGB) и символ. */
 enum class Label(
     val title: String,
     val color: Long,
     val symbol: String,
 ) {
-    Brilliant("Brilliant", 0xFF1BACA6, "!!"),
-    Great("Great", 0xFF5C8BB0, "!"),
-    Best("Best", 0xFF81B64C, "★"),
-    Excellent("Excellent", 0xFF96BC4B, "✓✓"),
-    Good("Good", 0xFF95B776, "✓"),
-    Book("Book", 0xFFA88865, "B"),
-    Inaccuracy("Inaccuracy", 0xFFF7C631, "?!"),
-    Mistake("Mistake", 0xFFFFA459, "?"),
-    Miss("Miss", 0xFFFF7769, "✕"),
-    Blunder("Blunder", 0xFFFA412D, "??"),
+    Brilliant("Блестящий", 0xFF1BACA6, "!!"),
+    Great("Сильный", 0xFF5C8BB0, "!"),
+    Best("Лучший", 0xFF81B64C, "★"),
+    Excellent("Отличный", 0xFF96BC4B, "✓✓"),
+    Good("Хороший", 0xFF95B776, "✓"),
+    Book("Дебютный", 0xFFA88865, "B"),
+    Inaccuracy("Неточность", 0xFFF7C631, "?!"),
+    Mistake("Ошибка", 0xFFFFA459, "?"),
+    Miss("Упущение", 0xFFFF7769, "✕"),
+    Blunder("Зевок", 0xFFFA412D, "??"),
     ;
 
-    /** How it reads in a sentence: "is brilliant", "is a mistake". */
+    /** Как звучит в предложении: «— блестящий ход», «— ошибка». */
     val phrase: String get() =
         when (this) {
-            Book -> "is a book move"
-            Inaccuracy -> "is an inaccuracy"
-            Mistake -> "is a mistake"
-            Miss -> "is a miss"
-            Blunder -> "is a blunder"
-            else -> "is ${title.lowercase()}"
+            Brilliant -> "— блестящий ход"
+            Great -> "— сильный ход"
+            Best -> "— лучший ход"
+            Excellent -> "— отличный ход"
+            Good -> "— хороший ход"
+            Book -> "— дебютный ход"
+            Inaccuracy -> "— неточность"
+            Mistake -> "— ошибка"
+            Miss -> "— упущение"
+            Blunder -> "— зевок"
         }
 
     val good: Boolean get() = ordinal <= Book.ordinal
 }
 
-/** One engine line: first move (UCI) and score from White's side. */
+/** Одна линия движка: первый ход (UCI) и оценка со стороны белых. */
 data class EngineLine(
     val move: String,
     val cp: Int? = null,
     val mate: Int? = null,
 ) {
-    /** Centipawns, mates folded into ±10000 (sooner mates score higher). */
+    /** Сотые доли пешки; маты сведены к ±10000 (чем быстрее мат, тем выше оценка). */
     val score: Int get() =
         when {
             mate != null && mate > 0 -> 10000 - mate * 10
@@ -49,15 +53,15 @@ data class EngineLine(
         }
 }
 
-/** The engine's view of one position: best line first. Empty when the game is over. */
+/** Взгляд движка на одну позицию: лучшая линия первой. Пусто, когда партия окончена. */
 data class PositionEval(
     val lines: List<EngineLine>,
     val depth: Int = 0,
 )
 
 /**
- * The next move worth stopping on after [ply]: a brilliant, great or bad move, the reply
- * to one, or the first move out of the opening book. The last move if nothing else is left.
+ * Следующий ход после [ply], на котором стоит остановиться: блестящий, сильный или плохой ход,
+ * ответ на него либо первый ход за пределами дебютной книги. Если ничего нет, последний ход.
  */
 fun nextKeyMove(
     moves: List<MoveReview>,
@@ -79,27 +83,27 @@ data class MoveReview(
     val san: String,
     val uci: String,
     val label: Label,
-    /** Engine's best move before this one was played. */
+    /** Лучший ход движка до того, как был сделан этот. */
     val bestUci: String?,
     val bestSan: String?,
-    /** Evaluation after the move, White's side. */
+    /** Оценка после хода со стороны белых. */
     val evalAfter: EngineLine,
-    /** Expected-points loss, 0..1. */
+    /** Потеря ожидаемых очков, 0..1. */
     val loss: Double,
     val winBefore: Double,
     val winAfter: Double,
-    /** Per-move accuracy 0..100. */
+    /** Точность хода 0..100. */
     val accuracy: Double,
-    /** The mover left a piece en prise worth this much (sacrifices), else 0. */
+    /** Игрок оставил под боем фигуру такой ценности (жертва), иначе 0. */
     val sacrificed: Int,
-    /** For book moves: the opening's name at this point. */
+    /** Для дебютных ходов: название дебюта в этой точке. */
     val opening: String? = null,
 )
 
 data class Review(
     val game: Game,
     val moves: List<MoveReview>,
-    /** White-side evaluation of every position (moves.size + 1). */
+    /** Оценка каждой позиции со стороны белых (moves.size + 1). */
     val evals: List<EngineLine>,
     val accuracyWhite: Double,
     val accuracyBlack: Double,
@@ -111,14 +115,14 @@ data class Review(
         label: Label,
     ) = moves.count { it.white == white && it.label == label }
 
-    /** A rough game rating from accuracy (shown as an estimate). */
+    /** Примерный рейтинг партии по точности (показывается как оценка). */
     fun rating(white: Boolean): Int {
         val a = if (white) accuracyWhite else accuracyBlack
         return (1450.0 + (a - 78.3) * 96.0).toInt().coerceIn(100, 3200) / 50 * 50
     }
 }
 
-/** Opening book: board key → (ECO, name). */
+/** Дебютная книга: ключ доски → (ECO, название). */
 class OpeningBook(
     private val map: Map<String, Pair<String, String>>,
 ) {
@@ -139,28 +143,28 @@ class OpeningBook(
 }
 
 /**
- * Turns engine evaluations into labels and accuracy. The curve and thresholds were tuned on
- * real games against Chess.com's own review, so the numbers land close to what players expect.
+ * Превращает оценки движка в оценки ходов и точность. Кривая и пороги подобраны на реальных
+ * партиях по разбору самого Chess.com, поэтому числа близки к ожиданиям игроков.
  */
 object Classifier {
-    /** Logistic slope: centipawns → expected points. */
+    /** Наклон логистической кривой: сотые доли пешки → ожидаемые очки. */
     const val K = 0.0025
 
-    /** Per-move accuracy steepness (per percentage point of expected points lost). */
+    /** Крутизна точности хода (на процентный пункт потерянных ожидаемых очков). */
     const val A = 0.24
 
     fun win(cp: Int): Double = 1.0 / (1.0 + exp(-K * cp.coerceIn(-2000, 2000)))
 
     fun moveAccuracy(loss: Double): Double = (103.1668 * exp(-A * loss * 100.0) - 3.1669).coerceIn(0.0, 100.0)
 
-    /** White-side score of a position, including finished ones. */
+    /** Оценка позиции со стороны белых, включая завершённые. */
     private fun scoreOf(
         p: Position,
         e: PositionEval,
     ): EngineLine =
         when {
             e.lines.isNotEmpty() -> e.lines[0]
-            // The side to move is mated.
+            // Сторона, чей ход, получила мат.
             p.isCheckmate() -> EngineLine("", cp = if (p.white) -10000 else 10000)
             else -> EngineLine("", cp = 0)
         }
@@ -171,7 +175,7 @@ object Classifier {
         book: OpeningBook = OpeningBook.EMPTY,
     ): Review {
         val ps = game.positions()
-        require(evals.size == ps.size) { "Need one evaluation per position" }
+        require(evals.size == ps.size) { "Нужна одна оценка на каждую позицию" }
         val scores = ps.indices.map { scoreOf(ps[it], evals[it]) }
         val out = ArrayList<MoveReview>(game.moves.size)
         var inBook = true
@@ -194,8 +198,8 @@ object Classifier {
             val bookHit = if (inBook) book.lookup(after) else null
             if (bookHit != null) opening = bookHit else inBook = false
 
-            // Sacrifice: after the move a piece can be won, more than what the move took, and
-            // the danger is new (made by this move, or by the opponent's last move and ignored).
+            // Жертва: после хода можно выиграть фигуру ценнее той, что взял сам ход, и угроза
+            // новая (создана этим ходом либо последним ходом соперника и проигнорирована).
             val took = if (before.isCapture(m)) Piece.value(Math.abs(before[m.to]).let { if (it == 0) Piece.PAWN else it }) else 0
             val hangAfter = if (after.isCheckmate()) 0 else after.hanging(me)
             val hangBefore = before.passTurn().hanging(me)
@@ -225,7 +229,7 @@ object Classifier {
                 ) {
                     label = Label.Great
                 } else if (loss >= 0.10 && i >= 1) {
-                    // The opponent just handed over a chance and this move gave it back.
+                    // Соперник только что подарил шанс, а этот ход его вернул.
                     val prev = out.last()
                     val winBeforeGift = 1.0 - prev.winBefore
                     if (prev.loss >= 0.10 && Math.abs(wa - winBeforeGift) <= 0.05) label = Label.Miss

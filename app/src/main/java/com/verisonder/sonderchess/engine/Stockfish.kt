@@ -11,9 +11,9 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 /**
- * Stockfish running as a child process, spoken to over UCI. The binary is installed as
- * libstockfish.so in the app's native library folder (the only app folder Android lets us run
- * programs from).
+ * Stockfish, запущенный дочерним процессом; общение идёт по протоколу UCI. Бинарник установлен
+ * как libstockfish.so в папке нативных библиотек приложения (единственной папке, откуда Android
+ * позволяет запускать программы).
  */
 class Stockfish private constructor(
     private val process: Process,
@@ -33,7 +33,7 @@ class Stockfish private constructor(
         onLine: (String) -> Unit = {},
     ): String {
         while (true) {
-            val line = output.readLine() ?: throw IllegalStateException("Stockfish stopped")
+            val line = output.readLine() ?: throw IllegalStateException("Stockfish остановился")
             onLine(line)
             if (line.startsWith(prefix)) return line
         }
@@ -58,12 +58,12 @@ class Stockfish private constructor(
         readUntil("readyok")
     }
 
-    /** Ends the search in progress early; [analyse] then returns what it has. */
+    /** Досрочно завершает текущий поиск; [analyse] вернёт то, что уже есть. */
     fun stop() = send("stop")
 
     /**
-     * Analyses [fen] to [depth] and returns up to two lines, scores from White's side.
-     * [onUpdate], if given, hears the lines as they deepen. Blocking: call from a background thread.
+     * Анализирует [fen] до глубины [depth] и возвращает до двух линий, оценки со стороны белых.
+     * [onUpdate], если задан, получает линии по мере углубления. Блокирующий: вызывайте из фонового потока.
      */
     fun analyse(
         fen: String,
@@ -94,8 +94,8 @@ class Stockfish private constructor(
     }
 
     /**
-     * A move for a bot: [skill] 0..20 (Stockfish's Skill Level) or, when [elo] is set, a
-     * strength limited to that rating; thinks for [movetimeMs]. Blocking.
+     * Ход для бота: [skill] 0..20 (Skill Level Stockfish) или, если задан [elo], сила,
+     * ограниченная этим рейтингом; думает [movetimeMs] мс. Блокирующий.
      */
     fun bestMove(
         fen: String,
@@ -132,12 +132,12 @@ class Stockfish private constructor(
         ): Stockfish =
             withContext(Dispatchers.IO) {
                 val bin = binary(context)
-                require(bin.exists()) { "The chess engine is missing from this build." }
+                require(bin.exists()) { "В этой сборке нет шахматного движка." }
                 val p = ProcessBuilder(bin.absolutePath).redirectErrorStream(true).start()
                 Stockfish(p).also { it.handshake(threads, hashMb) }
             }
 
-        /** Leave a core free so the phone stays responsive. */
+        /** Оставляем одно ядро свободным, чтобы телефон не тормозил. */
         fun defaultThreads() = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4)
 
         private fun List<String>.valueAfter(key: String): String? {

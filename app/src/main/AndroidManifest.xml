@@ -22,13 +22,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Chess.com's share button sends a line of text with the game link. -->
+            <!-- Кнопка «Поделиться» на Chess.com отправляет строку текста со ссылкой на партию. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- PGN files shared or opened from a file manager. -->
+            <!-- PGN-файлы, отправленные или открытые из файлового менеджера. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.VIEW" />

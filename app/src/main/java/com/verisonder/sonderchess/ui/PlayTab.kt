@@ -53,18 +53,18 @@ private const val ENGINE = ENGINE_PICK
 private const val CUSTOM = BOARD_PICK
 
 /**
- * The Play tab: the chosen opponent greets you at the top, the bots below in a grid, then
- * Stockfish and the custom board. Pick a colour and press Play.
+ * Вкладка «Игра»: выбранный соперник приветствует сверху, ниже сетка ботов, затем
+ * Stockfish и своя доска. Выберите цвет и нажмите «Играть».
  */
 @Composable
 fun PlayTabScreen() {
     var pick by remember { mutableIntStateOf(AppModel.botLevel.coerceIn(0, DIAL_PICK)) }
     var elo by remember { mutableIntStateOf(AppModel.dialElo) }
-    var colour by remember { mutableIntStateOf(AppModel.botColour) } // 0 white, 1 random, 2 black
+    var colour by remember { mutableIntStateOf(AppModel.botColour) } // 0 — белые, 1 — случайно, 2 — чёрные
     val bot = if (pick == DIAL_PICK) dialBot(elo) else botFor(pick)
     Column(Modifier.fillMaxSize()) {
-        TopBar("Play", onBack = null)
-        // The opponent says hello.
+        TopBar("Игра", onBack = null)
+        // Соперник здоровается.
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(pick, transitionSpec = {
                 (fadeIn(tween(160)) + scaleIn(initialScale = 0.85f)).togetherWith(fadeOut(tween(100)))
@@ -77,21 +77,21 @@ fun PlayTabScreen() {
                 AnimatedContent(pick, transitionSpec = { fadeIn(tween(160)).togetherWith(fadeOut(tween(100))) }, label = "hello") { p ->
                     Text(
                         (if (p == DIAL_PICK) dialBot(elo) else botFor(p))?.greeting
-                            ?: "Move both sides, set up any position, and ask Stockfish.",
+                            ?: "Ходите за обе стороны, расставляйте любую позицию и спрашивайте Stockfish.",
                         style = body(15, FontWeight.Medium, C.bubbleText),
                     )
                 }
             }
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(bot?.name ?: "Custom Board", style = display(24))
+            Text(bot?.name ?: "Своя доска", style = display(24))
             Spacer(Modifier.width(10.dp))
-            Text(bot?.rating ?: "Analysis", style = body(18, color = C.dim))
+            Text(bot?.rating ?: "Анализ", style = body(18, color = C.dim))
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Section2("Bots")
+            Section2("Боты")
             Grid(bots.size) { i -> Tile(i, pick == i, { pick = i }) { BotFace(bots[i], it) } }
-            Section2("Your level")
+            Section2("Ваш уровень")
             Grid(2) { i ->
                 val p = if (i == 0) MIRROR_PICK else DIAL_PICK
                 Tile(p, pick == p, { pick = p }) { BotFace(if (i == 0) mirrorBot() else dialBot(elo), it) }
@@ -99,23 +99,23 @@ fun PlayTabScreen() {
             androidx.compose.animation.AnimatedVisibility(pick == DIAL_PICK) {
                 EloDial(elo) { elo = it }
             }
-            Section2("Engine")
+            Section2("Движок")
             Grid(1) { Tile(ENGINE, pick == ENGINE, { pick = ENGINE }) { EngineChip(it) } }
-            Section2("Board")
+            Section2("Доска")
             Grid(1) { Tile(CUSTOM, pick == CUSTOM, { pick = CUSTOM }) { MiniBoardTile(it) } }
             Spacer(Modifier.height(12.dp))
         }
-        // Colour and Play.
+        // Цвет и кнопка «Играть».
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (pick != CUSTOM) {
-                Text("You play", style = body(15, FontWeight.Bold, C.dim), modifier = Modifier.weight(1f))
+                Text("Вы играете", style = body(15, FontWeight.Bold, C.dim), modifier = Modifier.weight(1f))
                 for (c in 0..2) ColourBox(c, colour == c) { colour = c }
             } else {
-                Text("Play both sides", style = body(15, FontWeight.Bold, C.dim))
+                Text("Ходите за обе стороны", style = body(15, FontWeight.Bold, C.dim))
             }
         }
         Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
-            GreenButton("Play", height = 56.dp) {
+            GreenButton("Играть", height = 56.dp) {
                 AppModel.botLevel = pick
                 AppModel.botColour = colour
                 AppModel.dialElo = elo
@@ -140,7 +140,7 @@ private fun Section2(title: String) {
     Text(title, style = body(16, FontWeight.Bold, C.dim), modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
 }
 
-/** Five tiles to a row. */
+/** Пять плиток в ряду. */
 @Composable
 private fun Grid(
     count: Int,
@@ -156,7 +156,7 @@ private fun Grid(
     }
 }
 
-/** A square tile that lifts and gets a green edge when picked. */
+/** Квадратная плитка, которая приподнимается и получает зелёный край при выборе. */
 @Composable
 private fun Tile(
     key: Int,
@@ -182,7 +182,7 @@ private fun Tile(
     ) { content(56.dp) }
 }
 
-/** White, random or black: a king on its colour, or a half-and-half square with a question mark. */
+/** Белые, случайно или чёрные: король своего цвета либо квадрат пополам со знаком вопроса. */
 @Composable
 private fun ColourBox(
     c: Int,
@@ -221,8 +221,8 @@ private fun ColourBox(
 }
 
 /**
- * A bot's face: a little pixel robot in its own colour. Each bot gets different eyes and a
- * different mouth, so they look like a family without being the same.
+ * Лицо бота: маленький пиксельный робот своего цвета. У каждого бота свои глаза и
+ * свой рот, чтобы они были похожи на семью, но не одинаковы.
  */
 @Composable
 fun BotFace(
@@ -253,10 +253,10 @@ fun BotFace(
             h: Float = 1f,
             c: Color,
         ) = drawRect(c, Offset(x * u, y * u), Size(w * u, h * u))
-        // Antenna.
+        // Антенна.
         px(5.5f, 0.6f, 1f, 1.6f, dark)
         drawCircle(lerp(body, Color.White, 0.3f), 0.8f * u, Offset(6f * u, 0.8f * u))
-        // Ears, head and the dark screen.
+        // Уши, голова и тёмный экран.
         px(0.8f, 4.6f, 1.2f, 3f, dark)
         px(10f, 4.6f, 1.2f, 3f, dark)
         drawRoundRect(dark, Offset(1.6f * u, 2.1f * u), Size(8.8f * u, 8.4f * u), CornerRadius(1.8f * u))
@@ -264,14 +264,14 @@ fun BotFace(
         drawRoundRect(face, Offset(2.8f * u, 3.4f * u), Size(6.4f * u, 4.2f * u), CornerRadius(1f * u))
         val eye = Color.White
         if (bot.look == "mirror") {
-            // A mirror for a face: a pale screen with two streaks of shine.
+            // Зеркало вместо лица: бледный экран с двумя бликами.
             drawRoundRect(Color(0xFFDDE6EA), Offset(2.8f * u, 3.4f * u), Size(6.4f * u, 4.2f * u), CornerRadius(1f * u))
             drawLine(Color.White, Offset(4f * u, 7f * u), Offset(6.4f * u, 3.8f * u), 0.7f * u)
             drawLine(Color.White, Offset(6f * u, 7.2f * u), Offset(7.8f * u, 4.8f * u), 0.4f * u)
             return@Canvas
         }
         if (bot.look == "dial") {
-            // A dial for a face, the needle set to the chosen strength.
+            // Циферблат вместо лица, стрелка стоит на выбранной силе.
             val c = Offset(6f * u, 5.6f * u)
             drawArc(
                 eye,
@@ -297,19 +297,19 @@ fun BotFace(
             return@Canvas
         }
         when (i % 3) {
-            0 -> { // round eyes
+            0 -> { // круглые глаза
                 px(4f, 4.4f, 1.3f, 1.6f, eye)
                 px(6.7f, 4.4f, 1.3f, 1.6f, eye)
             }
-            1 -> { // a visor
+            1 -> { // визор
                 px(3.6f, 4.8f, 4.8f, 0.9f, Color(0xFFFF5252))
             }
-            else -> { // narrow, focused eyes
+            else -> { // узкие сосредоточенные глаза
                 px(3.8f, 4.9f, 1.6f, 0.7f, eye)
                 px(6.6f, 4.9f, 1.6f, 0.7f, eye)
             }
         }
-        // The mouth: a smile for the easy ones, flatter as they get stronger.
+        // Рот: улыбка у лёгких, чем сильнее бот — тем ровнее.
         when {
             i < 2 -> {
                 px(4.4f, 6.4f, 0.6f, 0.5f, eye)
@@ -321,14 +321,14 @@ fun BotFace(
                 for (k in 0..3) px(4.3f + k * 0.9f, 6.5f, 0.5f, 0.5f, eye)
             }
         }
-        // Rivets and a crown of bolts for the strongest.
+        // Заклёпки и корона из болтов у самых сильных.
         px(2.4f, 8.6f, 0.6f, 0.6f, dark)
         px(9f, 8.6f, 0.6f, 0.6f, dark)
         if (i >= 5) for (k in 0..2) drawCircle(Color(0xFFFFD54F), 0.45f * u, Offset((4.6f + k * 1.4f) * u, 9.2f * u))
     }
 }
 
-/** The Custom bot's rating: a slider from 400 to 3000, with − and + for fine steps. */
+/** Рейтинг бота «Свой»: ползунок от 400 до 3000 с кнопками − и + для точной настройки. */
 @Composable
 private fun EloDial(
     elo: Int,
@@ -342,7 +342,7 @@ private fun EloDial(
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Rating", style = body(15, FontWeight.Bold, C.dim), modifier = Modifier.weight(1f))
+            Text("Рейтинг", style = body(15, FontWeight.Bold, C.dim), modifier = Modifier.weight(1f))
             Text(
                 "−",
                 style = display(22, C.dim),
@@ -369,7 +369,7 @@ private fun EloDial(
     }
 }
 
-/** Stockfish: a chip with "SF" on it. */
+/** Stockfish: плашка с надписью «SF». */
 @Composable
 private fun EngineChip(size: Dp) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
@@ -399,7 +399,7 @@ private fun EngineChip(size: Dp) {
     }
 }
 
-/** The custom board: a 4x4 corner of your board with a knight on it. */
+/** Своя доска: угол вашей доски 4x4 с конём. */
 @Composable
 private fun MiniBoardTile(size: Dp) {
     val knight = piecePainters()[6 + Piece.KNIGHT]

@@ -44,7 +44,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** The 12 piece images of [set], indexed by piece int (+6 offset). */
+/** 12 изображений фигур набора [set], индекс — код фигуры (со смещением +6). */
 @Composable
 fun piecePainters(set: PieceSet = AppModel.pieces): Array<Painter?> {
     val out = arrayOfNulls<Painter>(13)
@@ -55,14 +55,14 @@ fun piecePainters(set: PieceSet = AppModel.pieces): Array<Painter?> {
     return out
 }
 
-/** One piece gliding between squares. */
+/** Одна фигура, скользящая между полями. */
 private data class Slide(
     val piece: Int,
     val from: Int,
     val to: Int,
 )
 
-/** How to get from one position to the next on screen: glides, fade-outs, fade-ins. */
+/** Как перейти от одной позиции к другой на экране: скольжения, исчезновения, появления. */
 private class BoardAnim(
     val slides: List<Slide>,
     val fadeOut: List<Pair<Int, Int>>,
@@ -70,9 +70,9 @@ private class BoardAnim(
 )
 
 /**
- * Works out the motion between any two positions: a piece that left one square and
- * appears on another glides there (nearest match), captured pieces fade out, pieces that come
- * back (stepping backwards) fade in. Handles one move, a jump of many moves, or "Best".
+ * Вычисляет движение между любыми двумя позициями: фигура, ушедшая с одного поля и
+ * появившаяся на другом, скользит туда (по ближайшему совпадению), взятые фигуры исчезают, а те,
+ * что возвращаются (при шаге назад), появляются. Работает для одного хода, прыжка через много ходов или «Лучшего».
  */
 private fun diff(
     a: Position,
@@ -101,9 +101,9 @@ private fun diff(
 }
 
 /**
- * The board. [last] is the move that led here (tinted in [label]'s colour, badge on its
- * square); [arrows] are drawn on top (the engine's suggestion). Any change of [position]
- * animates: pieces glide, captures fade, then the badge pops and the arrow fades in.
+ * Доска. [last] — ход, приведший к позиции (подсвечен цветом [label], на его
+ * поле ставится значок); [arrows] рисуются сверху (подсказка движка). Любая смена [position]
+ * анимируется: фигуры скользят, взятые исчезают, затем появляются значок и стрелка.
  */
 @Composable
 fun ChessBoard(
@@ -116,9 +116,9 @@ fun ChessBoard(
     animate: Boolean = true,
     theme: BoardTheme = AppModel.board,
     set: PieceSet = AppModel.pieces,
-    /** Squares tinted under the pieces (a selected piece, a hint, a right or wrong answer). */
+    /** Поля, подсвеченные под фигурами (выбранная фигура, подсказка, верный или неверный ответ). */
     marks: Map<Int, Color> = emptyMap(),
-    /** A square whose piece isn't drawn (it's being carried by a finger). */
+    /** Поле, на котором фигура не рисуется (её несёт палец). */
     hidden: Int? = null,
 ) {
     val pieces = piecePainters(set)
@@ -211,7 +211,7 @@ fun ChessBoard(
                 val o = origin(sl.to)
                 val x = f.x + (o.x - f.x) * t
                 val y = f.y + (o.y - f.y) * t
-                // Lifted a touch while it travels.
+                // Чуть приподнята, пока движется.
                 val lift = 1f + 0.08f * sin(Math.PI.toFloat() * t)
                 val sz = s * lift
                 translate(x - (sz - s) / 2f, y - (sz - s) / 2f) { with(painter) { draw(Size(sz, sz)) } }
@@ -245,7 +245,7 @@ private fun DrawScope.drawCoordinates(
 ) {
     val style = TextStyle(fontFamily = Body, fontWeight = FontWeight.Bold, fontSize = (s / 5.5f).toSp())
     for (i in 0..7) {
-        // Rank numbers down the left edge, file letters along the bottom.
+        // Цифры горизонталей слева, буквы вертикалей снизу.
         val rank = if (flipped) i + 1 else 8 - i
         val leftFile = if (flipped) 7 else 0
         val rankOnLight = (leftFile + rank - 1) % 2 == 1
@@ -285,7 +285,7 @@ private fun DrawScope.drawArrow(
     val head = s * 0.42f
     val points =
         if (knight) {
-            // L-shaped: along the long leg first.
+            // Ход буквой Г: сначала по длинной стороне.
             val corner = if (abs(b.x - a.x) > abs(b.y - a.y)) Offset(b.x, a.y) else Offset(a.x, b.y)
             listOf(a, corner, b)
         } else {
@@ -315,8 +315,8 @@ private fun DrawScope.drawArrow(
 }
 
 /**
- * Glyphs for the badges, 24x24 path data from Google's Material icons (Apache 2.0):
- * star, thumb_up, check, menu_book and close.
+ * Глифы для значков: контуры 24x24 из иконок Google Material (Apache 2.0):
+ * star, thumb_up, check, menu_book и close.
  */
 private object Glyphs {
     private fun p(d: String) = PathParser().parsePathString(d).toPath()
@@ -352,7 +352,7 @@ private fun DrawScope.glyph(
     }) { drawPath(path, Color.White) }
 }
 
-/** A label badge: coloured disc with a darker lip and a white symbol. Drawn, so it scales. */
+/** Значок оценки хода: цветной диск с тёмным краем и белым символом. Рисуется кодом, поэтому масштабируется без потерь. */
 fun DrawScope.drawLabelIcon(
     label: Label,
     c: Offset,

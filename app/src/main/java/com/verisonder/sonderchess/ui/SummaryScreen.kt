@@ -32,14 +32,14 @@ import com.verisonder.sonderchess.core.Explain
 import com.verisonder.sonderchess.core.Label
 import kotlin.math.roundToInt
 
-/** The first page after analysis: coach, graph, accuracy, label counts. */
+/** Первая страница после анализа: тренер, график, точность, число ходов по оценкам. */
 @Composable
 fun SummaryScreen(o: Opened) {
     val r = o.review
     val me = o.saved.meWhite
     val fresh = remember(o.saved.id) { Played.first("summary" to o.saved.id) }
     Column(Modifier.fillMaxSize()) {
-        TopBar("Game Review", onBack = { AppModel.screen = Screen.Home })
+        TopBar("Разбор партии", onBack = { AppModel.screen = Screen.Home })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
@@ -57,14 +57,14 @@ fun SummaryScreen(o: Opened) {
             Spacer(Modifier.height(16.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RowTitle("Players")
+                RowTitle("Игроки")
                 PlayerCell(o.saved.white.name, true, o.saved.white.avatar)
                 Spacer(Modifier.width(28.dp))
                 PlayerCell(o.saved.black.name, false, o.saved.black.avatar)
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RowTitle("Accuracy")
+                RowTitle("Точность")
                 CountedScore(r.accuracyWhite, true, Modifier.weight(1f), decimals = true, animate = fresh)
                 Spacer(Modifier.width(28.dp))
                 CountedScore(r.accuracyBlack, false, Modifier.weight(1f), decimals = true, animate = fresh)
@@ -87,7 +87,7 @@ fun SummaryScreen(o: Opened) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(C.line))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RowTitle("Game Rating")
+                RowTitle("Рейтинг партии")
                 CountedScore(r.rating(true).toDouble(), true, Modifier.weight(1f), decimals = false, animate = fresh)
                 Spacer(Modifier.width(28.dp))
                 CountedScore(r.rating(false).toDouble(), false, Modifier.weight(1f), decimals = false, animate = fresh)
@@ -95,13 +95,13 @@ fun SummaryScreen(o: Opened) {
             r.opening?.let {
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.Top) {
-                    RowTitle("Opening")
+                    RowTitle("Дебют")
                     Text(it, style = body(14, FontWeight.Medium, C.dim), modifier = Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Depth ${o.saved.depth} · estimates, not official ratings",
+                "Глубина ${o.saved.depth} · оценки приблизительные, не официальные рейтинги",
                 style = body(11, color = C.faint),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
@@ -109,7 +109,7 @@ fun SummaryScreen(o: Opened) {
             Spacer(Modifier.height(16.dp))
         }
         Box(Modifier.padding(16.dp)) {
-            GreenButton("Start Review") { AppModel.screen = Screen.Board(o.saved.id, -1) }
+            GreenButton("Начать разбор") { AppModel.screen = Screen.Board(o.saved.id, -1) }
         }
     }
 }
@@ -140,7 +140,7 @@ private fun CountedScore(
     decimals: Boolean,
     animate: Boolean,
 ) {
-    // Counts up from zero the first time this game's summary shows.
+    // Отсчёт от нуля при первом показе итогов этой партии.
     val shown = remember { Animatable(if (animate) 0f else value.toFloat()) }
     LaunchedEffect(value) { shown.animateTo(value.toFloat(), tween(900, delayMillis = 150, easing = FastOutSlowInEasing)) }
     val text = if (decimals) "%.1f".format(shown.value) else (shown.value.toInt() / 50 * 50).toString()

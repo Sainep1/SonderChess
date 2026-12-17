@@ -50,12 +50,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.verisonder.sonderchess.core.Label
+import com.verisonder.sonderchess.core.countOf
 import com.verisonder.sonderchess.data.ArchiveGame
 import com.verisonder.sonderchess.data.ChessComApi
 
-private val periods = listOf("7D" to 7, "30D" to 30, "90D" to 90, "1Y" to 365, "ALL" to 0)
+private val periods = listOf("7Д" to 7, "30Д" to 30, "90Д" to 90, "1Г" to 365, "Все" to 0)
 
-/** Ratings, games and rating changes over a period; tap a time control for its graph and record. */
+/** Рейтинги, партии и изменения рейтинга за период; нажмите на контроль времени, чтобы увидеть график и результаты. */
 @Composable
 fun StatsScreen(openFirst: String? = null) {
     val p = AppModel.profile
@@ -73,25 +74,25 @@ fun StatsScreen(openFirst: String? = null) {
             value = got
         }
     }
-    // Brilliant moves from your reviews in the period; each review is worked out once per session.
+    // Блестящие ходы из ваших разборов за период; каждый разбор считается один раз за сеанс.
     val reviewed = AppModel.history.filter { since == 0L || it.savedAt >= since }
     val brilliantGames by produceState<List<Pair<com.verisonder.sonderchess.data.SavedGame, Int>>?>(null, AppModel.history, period) {
         value = reviewed.map { it to AppModel.reviewOf(it).count(it.meWhite, Label.Brilliant) }
     }
     val brilliant = brilliantGames?.sumOf { it.second }
     Column(Modifier.fillMaxSize()) {
-        TopBar("Stats", onBack = { AppModel.screen = Screen.Home })
+        TopBar("Статистика", onBack = { AppModel.screen = Screen.Home })
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(user ?: "?", true, 60.dp, p?.avatar)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(user ?: "No player chosen", style = display(18))
+                        Text(user ?: "Игрок не выбран", style = display(18))
                         p?.name?.let { Text(it, style = body(14, color = C.dim)) }
                         p?.joined?.let {
                             Text(
-                                "Joined " +
+                                "На сайте с " +
                                     java.text.DateFormat
                                         .getDateInstance(java.text.DateFormat.MEDIUM)
                                         .format(java.util.Date(it)),
@@ -113,16 +114,16 @@ fun StatsScreen(openFirst: String? = null) {
                     } else {
                         CountUp(games!!.size, display(28), key = "stats-games" to period)
                         Spacer(Modifier.width(8.dp))
-                        Text("Games", style = body(17, color = C.dim))
+                        Text("Партии", style = body(17, color = C.dim))
                     }
                 }
             }
             val list = games.orEmpty()
             for ((kind, name, rating) in listOf(
-                Triple("daily", "Daily", p?.daily),
-                Triple("rapid", "Rapid", p?.rapid),
-                Triple("bullet", "Bullet", p?.bullet),
-                Triple("blitz", "Blitz", p?.blitz),
+                Triple("daily", "Ежедневные", p?.daily),
+                Triple("rapid", "Рапид", p?.rapid),
+                Triple("bullet", "Пуля", p?.bullet),
+                Triple("blitz", "Блиц", p?.blitz),
             )) {
                 val mine = list.filter { it.timeClass == kind }.sortedBy { it.endTime }
                 val series = mine.mapNotNull { g -> if (g.black.equals(user, true)) g.blackRating else g.whiteRating }
@@ -145,7 +146,7 @@ fun StatsScreen(openFirst: String? = null) {
                             p?.records?.get(kind)?.let { r ->
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "All time: ${r.win} W · ${r.loss} L · ${r.draw} D" + (r.best?.let { " · best $it" } ?: ""),
+                                    "За всё время: ${r.win} П · ${r.loss} Пр · ${r.draw} Н" + (r.best?.let { " · лучший $it" } ?: ""),
                                     style = body(13, color = C.faint),
                                 )
                             }
@@ -157,7 +158,7 @@ fun StatsScreen(openFirst: String? = null) {
             item(key = "brilliant") {
                 StatRowIcon(
                     { LabelIcon(Label.Brilliant, 26.dp) },
-                    "Brilliant Moves",
+                    "Блестящие ходы",
                     brilliant?.toString() ?: "…",
                     null,
                     open == "brilliant",
@@ -165,9 +166,9 @@ fun StatsScreen(openFirst: String? = null) {
                 AnimatedVisibility(open == "brilliant", enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                         Text(
-                            "From the ${reviewed.size} game" + (if (reviewed.size == 1) "" else "s") +
-                                " you reviewed in SonderChess" + (if (days == 0) "" else " in this period") +
-                                ". Chess.com doesn't share its own count.",
+                            "Из ${countOf(reviewed.size, "партии", "партий", "партий")}, " +
+                                "разобранных в SonderChess" + (if (days == 0) "" else " за этот период") +
+                                ". Chess.com не сообщает собственную статистику.",
                             style = body(13, color = C.faint),
                         )
                         for ((g, n) in brilliantGames.orEmpty().filter { it.second > 0 }) {
@@ -176,7 +177,7 @@ fun StatsScreen(openFirst: String? = null) {
                                 Modifier.fillMaxWidth().clickable { AppModel.open(g) }.padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("vs $opp", style = body(15, FontWeight.Medium), modifier = Modifier.weight(1f))
+                                Text("против $opp", style = body(15, FontWeight.Medium), modifier = Modifier.weight(1f))
                                 Text("$n", style = body(15, FontWeight.Bold, C.text))
                                 Spacer(Modifier.width(6.dp))
                                 LabelIcon(Label.Brilliant, 18.dp)
@@ -189,19 +190,19 @@ fun StatsScreen(openFirst: String? = null) {
             item(key = "puzzles") {
                 StatRowIcon(
                     { KindIcon("puzzles", 26.dp) },
-                    "Puzzles (best)",
+                    "Задачи (лучший)",
                     p?.puzzles?.toString() ?: "–",
                     null,
                     open == "puzzles",
                 ) { open = if (open == "puzzles") null else "puzzles" }
                 AnimatedVisibility(open == "puzzles", enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        val day = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US)
-                        PuzzleLine("Highest", p?.puzzles?.toString(), p?.puzzlesBestAt?.let { day.format(java.util.Date(it)) })
-                        PuzzleLine("Lowest", p?.puzzlesLowest?.toString(), null)
-                        PuzzleLine("Puzzle Rush best", p?.puzzleRush?.toString(), null)
+                        val day = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("ru"))
+                        PuzzleLine("Максимум", p?.puzzles?.toString(), p?.puzzlesBestAt?.let { day.format(java.util.Date(it)) })
+                        PuzzleLine("Минимум", p?.puzzlesLowest?.toString(), null)
+                        PuzzleLine("Лучший результат в Puzzle Rush", p?.puzzleRush?.toString(), null)
                         Text(
-                            "Chess.com only shares your highest and lowest puzzle ratings, not the current one.",
+                            "Chess.com сообщает только максимальный и минимальный рейтинг в задачах, но не текущий.",
                             style = body(12, color = C.faint),
                             modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
                         )
@@ -281,16 +282,16 @@ private fun PuzzleLine(
     }
 }
 
-/** Archive games already fetched this session, by player and period. */
+/** Партии из архива, уже загруженные за этот сеанс, по игроку и периоду. */
 private object StatsCache {
     val games = HashMap<Pair<String?, Int>, List<ArchiveGame>?>()
 }
 
-/** Rating over the period: a green line with a soft fill, drawn in from the left. */
+/** Рейтинг за период: зелёная линия с мягкой заливкой, рисуется слева направо. */
 @Composable
 private fun RatingChart(series: List<Int>) {
     if (series.size < 2) {
-        Text("Not enough games in this period for a graph.", style = body(13, color = C.faint))
+        Text("За этот период мало партий для графика.", style = body(13, color = C.faint))
         return
     }
     val fresh = remember(series) { Played.first(listOf("chart", series)) }
@@ -335,7 +336,7 @@ private fun RatingChart(series: List<Int>) {
     }
 }
 
-/** Wins, losses and draws as one bar. */
+/** Победы, поражения и ничьи одной полосой. */
 @Composable
 private fun RecordBar(
     w: Int,
@@ -350,5 +351,5 @@ private fun RecordBar(
         if (w + l + d == 0) Box(Modifier.weight(1f).fillMaxSize().background(C.panel2))
     }
     Spacer(Modifier.height(6.dp))
-    Text("$w won · $l lost · $d drawn", style = body(13, color = C.dim))
+    Text("Побед: $w · Поражений: $l · Ничьих: $d", style = body(13, color = C.dim))
 }

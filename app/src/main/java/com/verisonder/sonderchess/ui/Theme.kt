@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.verisonder.sonderchess.R
 import com.verisonder.sonderchess.core.Label
 
-/** The review look: warm dark greys, a green board, one green action colour. */
+/** Оформление разбора: тёплые тёмно-серые тона, зелёная доска, один зелёный акцентный цвет. */
 object C {
     val bg = Color(0xFF262522)
     val bar = Color(0xFF21201D)
@@ -37,14 +37,14 @@ object C {
 
 fun Label.colour() = Color(color)
 
-/** Montserrat: titles and buttons. */
+/** Montserrat: заголовки и кнопки. */
 val Display =
     FontFamily(
         Font(R.font.montserrat_bold, FontWeight.Bold),
         Font(R.font.montserrat_extrabold, FontWeight.ExtraBold),
     )
 
-/** Roboto: everything else. Bundled, since some phones (Xiaomi) use another system font. */
+/** Roboto: всё остальное. Встроен в приложение, потому что на некоторых телефонах (Xiaomi) системный шрифт другой. */
 val Body =
     FontFamily(
         Font(R.font.roboto_regular, FontWeight.Normal),

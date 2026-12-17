@@ -67,9 +67,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.thread
 
 /**
- * A board you play moves on: tap a piece to see where it can go (dots, rings on captures),
- * tap a square to move there, or pick the piece up and drop it on its square. Pawns reaching the last rank ask what to become.
- * [marks] tints squares (a right or wrong puzzle answer, a hint).
+ * Доска, на которой делают ходы: нажмите на фигуру, чтобы увидеть, куда она может пойти
+ * (точки, кольца на взятиях), затем на клетку для хода — или поднимите фигуру и отпустите на нужной клетке.
+ * Пешка, дошедшая до последней горизонтали, спрашивает, во что превратиться.
+ * [marks] подкрашивает клетки (верный или неверный ответ в задаче, подсказка).
  */
 @Composable
 fun InteractiveBoard(
@@ -87,14 +88,14 @@ fun InteractiveBoard(
     var selected by remember(fen) { mutableStateOf<Int?>(null) }
     var promo by remember(fen) { mutableStateOf<List<Move>?>(null) }
     val legal = remember(fen) { position.legalMoves() }
-    // Where a carried piece is under the finger, while one is being dragged.
+    // Где под пальцем находится переносимая фигура, пока её тащат.
     var drag by remember(fen) { mutableStateOf<Offset?>(null) }
-    // A dropped piece is already on its square, so the board shouldn't slide it there again.
+    // Отпущенная фигура уже стоит на своей клетке, поэтому доска не должна анимировать её ещё раз.
     var dropped by remember { mutableStateOf(false) }
     LaunchedEffect(fen) { dropped = false }
     val painters = piecePainters()
     Box(modifier) {
-        // Tints go under the pieces: the selected piece's square, and any hint or answer marks.
+        // Подсветка лежит под фигурами: клетка выбранной фигуры и отметки подсказки или ответа.
         val tints = selected?.let { marks + (it to Color(0x80F7EC74)) } ?: marks
         ChessBoard(
             position,
@@ -125,7 +126,7 @@ fun InteractiveBoard(
                         onMove(here[0])
                     }
                 }
-                // Tap a piece then a square, or pick a piece up and drop it where it goes.
+                // Нажать на фигуру, затем на клетку — или поднять фигуру и отпустить там, куда она идёт.
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     if (!enabled) return@awaitEachGesture
@@ -155,7 +156,7 @@ fun InteractiveBoard(
                             dropped = true
                             play(here)
                         }
-                        // Dropped somewhere it can't go: it goes back and stays selected.
+                        // Отпущена туда, куда нельзя: возвращается назад и остаётся выбранной.
                     } else {
                         val tapped = start ?: return@awaitEachGesture
                         val here = selected?.let { from -> legal.filter { it.from == from && it.to == tapped } }.orEmpty()
@@ -178,7 +179,7 @@ fun InteractiveBoard(
                     (if (flipped) 7 - fileOf(square) else fileOf(square)) * s,
                     (if (flipped) rankOf(square) else 7 - rankOf(square)) * s,
                 )
-            // Only the move dots and capture rings are drawn over the pieces.
+            // Поверх фигур рисуются только точки ходов и кольца взятий.
             selected?.let { from ->
                 for (m in legal.filter { it.from == from }.distinctBy { it.to }) {
                     val c = at(m.to) + Offset(s / 2f, s / 2f)
@@ -189,7 +190,7 @@ fun InteractiveBoard(
                     }
                 }
             }
-            // The carried piece: a ring on the square under it, and the piece a bit bigger, on top.
+            // Переносимая фигура: кольцо на клетке под ней и сама фигура чуть крупнее, сверху.
             val carried = drag
             val from = selected
             if (carried != null && from != null) {
@@ -225,7 +226,7 @@ private fun PromotionDialog(
     AlertDialog(
         onDismissRequest = { onPick(null) },
         containerColor = C.panel,
-        title = { Text("Promote to", style = display(18)) },
+        title = { Text("Превращение в", style = display(18)) },
         text = {
             Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                 for (kind in listOf(Piece.QUEEN, Piece.ROOK, Piece.BISHOP, Piece.KNIGHT)) {
@@ -247,12 +248,12 @@ private fun PromotionDialog(
     )
 }
 
-/** Whether the board below is played on or set up. */
+/** Играют ли на доске ниже или расставляют позицию. */
 private enum class Mode { Play, Edit }
 
 /**
- * A free board: play moves for both sides, go back and forth, set up any position, and turn
- * Stockfish on to see the evaluation, its two best lines and an arrow for the best move.
+ * Свободная доска: ходы за обе стороны, переход вперёд и назад, расстановка любой позиции и
+ * включение Stockfish, чтобы увидеть оценку, два лучших варианта и стрелку лучшего хода.
  */
 @Composable
 fun PlayScreen() {
@@ -268,7 +269,7 @@ fun PlayScreen() {
     val context = LocalContext.current
     val pos = positions[ply]
 
-    // Set-up state.
+    // Состояние расстановки.
     var board by remember { mutableStateOf(IntArray(64)) }
     var tool by remember { mutableIntStateOf(Piece.PAWN) }
     var setupWhite by remember { mutableStateOf(true) }
@@ -282,7 +283,7 @@ fun PlayScreen() {
         ply += 1
     }
 
-    // The engine lives while it is switched on and this page is open.
+    // Движок работает, пока он включён и эта страница открыта.
     LaunchedEffect(engineOn) {
         AppModel.playEngine = engineOn
         if (engineOn && engine == null) {
@@ -296,7 +297,7 @@ fun PlayScreen() {
     DisposableEffect(Unit) {
         onDispose { engine?.let { e -> thread { runCatching { e.stop() }.also { e.close() } } } }
     }
-    // Every new position: stop the old search, start a new one that keeps deepening.
+    // Каждая новая позиция: останавливаем старый поиск и запускаем новый, который продолжает углубляться.
     LaunchedEffect(pos.fen(), engine, mode) {
         val e = engine ?: return@LaunchedEffect
         eval = null
@@ -324,7 +325,7 @@ fun PlayScreen() {
             ?.let { runCatching { Move.fromUci(it.move) }.getOrNull() }
             ?.takeIf { it in pos.legalMoves() }
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (mode == Mode.Edit) "Set Up Position" else "Analysis Board", onBack = { AppModel.screen = Screen.PlayTab })
+        TopBar(if (mode == Mode.Edit) "Расстановка фигур" else "Доска анализа", onBack = { AppModel.screen = Screen.PlayTab })
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val boardSize = if (engineOn && mode == Mode.Play) maxWidth - 18.dp else maxWidth
             Row(Modifier.height(boardSize)) {
@@ -354,16 +355,16 @@ fun PlayScreen() {
                 Modifier.fillMaxWidth().background(C.bar).padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                ToolButton("Set Up", "edit") {
+                ToolButton("Позиция", "edit") {
                     board = pos.board.copyOf()
                     setupWhite = pos.white
                     mode = Mode.Edit
                 }
-                ToolButton("Flip", "flip") { flipped = !flipped }
-                ToolButton(if (engineOn) "Engine On" else "Engine Off", "engine", on = engineOn) { engineOn = !engineOn }
-                ToolButton("Best", "best", enabled = engineOn && best != null) { best?.let(::play) }
-                ToolButton("Back", "back", enabled = ply > 0) { ply -= 1 }
-                ToolButton("Forward", "forward", enabled = ply < moves.size) { ply += 1 }
+                ToolButton("Повернуть", "flip") { flipped = !flipped }
+                ToolButton(if (engineOn) "Движок вкл" else "Движок выкл", "engine", on = engineOn) { engineOn = !engineOn }
+                ToolButton("Лучший", "best", enabled = engineOn && best != null) { best?.let(::play) }
+                ToolButton("Назад", "back", enabled = ply > 0) { ply -= 1 }
+                ToolButton("Вперёд", "forward", enabled = ply < moves.size) { ply += 1 }
             }
         } else {
             SetupPanel(
@@ -397,12 +398,12 @@ fun PlayScreen() {
     }
 }
 
-/** Runs [block] once the engine is free (it may still be finishing a search). */
+/** Выполняет [block], когда движок освободится (он может ещё завершать поиск). */
 private fun Mutex.tryLockOrWait(block: () -> Unit) {
     kotlinx.coroutines.runBlocking { withLock { block() } }
 }
 
-/** The engine's two best moves with their evaluations. */
+/** Два лучших хода движка с оценками. */
 @Composable
 private fun EngineLines(
     pos: Position,
@@ -416,7 +417,7 @@ private fun EngineLines(
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         if (eval == null || eval.lines.isEmpty()) {
-            Text(if (pos.legalMoves().isEmpty()) "Game over" else "Thinking…", style = body(14, color = C.faint))
+            Text(if (pos.legalMoves().isEmpty()) "Партия окончена" else "Думает…", style = body(14, color = C.faint))
         } else {
             for (line in eval.lines.take(2)) {
                 val san = runCatching { pos.san(Move.fromUci(line.move)) }.getOrDefault(line.move)
@@ -434,12 +435,12 @@ private fun EngineLines(
                     Text(san, style = body(15, FontWeight.Bold))
                 }
             }
-            Text("Depth ${eval.depth}", style = body(11, color = C.faint))
+            Text("Глубина ${eval.depth}", style = body(11, color = C.faint))
         }
     }
 }
 
-/** The moves played so far; tap one to go there. */
+/** Сыгранные ходы; нажмите на ход, чтобы перейти к нему. */
 @Composable
 private fun PlayMoveStrip(
     positions: List<Position>,
@@ -473,7 +474,7 @@ private fun PlayMoveStrip(
     }
 }
 
-/** The board while setting up: plain squares and pieces, tap to place or remove. */
+/** Доска при расстановке: простые клетки и фигуры, нажатием ставят или убирают. */
 @Composable
 private fun SetupBoard(
     board: IntArray,
@@ -520,7 +521,7 @@ private fun SetupPanel(
 ) {
     val painters = piecePainters()
     Column(Modifier.fillMaxWidth().padding(12.dp)) {
-        Text("Pick a piece, then tap squares. Tap a piece again to remove it.", style = body(13, color = C.faint))
+        Text("Выберите фигуру и нажимайте на клетки. Повторное нажатие на фигуру убирает её.", style = body(13, color = C.faint))
         Spacer(Modifier.height(8.dp))
         for (side in listOf(1, -1)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -535,7 +536,7 @@ private fun SetupPanel(
                     ) { painters[6 + v]?.run { draw(size) } }
                 }
                 if (side == 1) {
-                    // The eraser: tap squares to empty them.
+                    // Ластик: нажимайте на клетки, чтобы очистить их.
                     Box(
                         Modifier
                             .size(46.dp)
@@ -549,23 +550,23 @@ private fun SetupPanel(
             Spacer(Modifier.height(6.dp))
         }
         Spacer(Modifier.height(4.dp))
-        SlidingSegments(listOf("White to move", "Black to move"), if (white) 0 else 1, track = C.panel, pill = C.panel2) { onSide(it == 0) }
+        SlidingSegments(listOf("Ход белых", "Ход чёрных"), if (white) 0 else 1, track = C.panel, pill = C.panel2) { onSide(it == 0) }
         problem?.let {
             Spacer(Modifier.height(6.dp))
             Text(it, style = body(13, FontWeight.Bold, C.error))
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClear) { Text("Clear", style = body(15, FontWeight.Bold, C.dim)) }
-            TextButton(onClick = onStart) { Text("Start", style = body(15, FontWeight.Bold, C.dim)) }
-            TextButton(onClick = onCancel) { Text("Cancel", style = body(15, FontWeight.Bold, C.dim)) }
+            TextButton(onClick = onClear) { Text("Очистить", style = body(15, FontWeight.Bold, C.dim)) }
+            TextButton(onClick = onStart) { Text("Начало", style = body(15, FontWeight.Bold, C.dim)) }
+            TextButton(onClick = onCancel) { Text("Отмена", style = body(15, FontWeight.Bold, C.dim)) }
             Spacer(Modifier.weight(1f))
-            GreenButton("Done", Modifier.width(110.dp), height = 46.dp, onClick = onDone)
+            GreenButton("Готово", Modifier.width(110.dp), height = 46.dp, onClick = onDone)
         }
     }
 }
 
-/** A FEN for a set-up board; castling is allowed where king and rook still stand at home. */
+/** FEN для расставленной доски; рокировка разрешена там, где король и ладья стоят на исходных клетках. */
 internal fun setupFen(
     board: IntArray,
     white: Boolean,
@@ -597,24 +598,24 @@ internal fun setupFen(
     return "$rows ${if (white) "w" else "b"} ${castle.ifEmpty { "-" }} - 0 1"
 }
 
-/** Why a set-up position can't be played, or null when it can. */
+/** Почему расставленную позицию нельзя играть, или null, если можно. */
 internal fun setupProblem(
     board: IntArray,
     white: Boolean,
     fen: String,
 ): String? {
-    if (board.count { it == Piece.KING } != 1 || board.count { it == -Piece.KING } != 1) return "Each side needs exactly one king."
+    if (board.count { it == Piece.KING } != 1 || board.count { it == -Piece.KING } != 1) return "У каждой стороны должен быть ровно один король."
     if ((0..7).any { f -> kotlin.math.abs(board[sq(f, 0)]) == Piece.PAWN || kotlin.math.abs(board[sq(f, 7)]) == Piece.PAWN }) {
-        return "Pawns can't stand on the first or last rank."
+        return "Пешки не могут стоять на первой и последней горизонталях."
     }
     val p = Position.fromFen(fen)
     if (p.attacked(p.kingSquare(!white), white)) {
-        return "The side not to move is in check. Switch who is to move."
+        return "Сторона, которая не ходит, находится под шахом. Смените очередь хода."
     }
     return null
 }
 
-/** A bottom-bar button with a line icon drawn in the same style as the review bar. */
+/** Кнопка нижней панели с линейной иконкой в том же стиле, что и панель разбора. */
 @Composable
 internal fun ToolButton(
     text: String,
@@ -684,13 +685,13 @@ internal fun ToolButton(
                 }
                 "back" -> line(15f to 5f, 8f to 12f, 15f to 19f)
                 "hint" -> {
-                    // A light bulb.
+                    // Лампочка.
                     drawCircle(col, 6f * u, o(12f, 10f), style = st)
                     line(9.5f to 16f, 9.5f to 19f, 14.5f to 19f, 14.5f to 16f)
                     line(10.5f to 21.5f, 13.5f to 21.5f)
                 }
                 "solution" -> {
-                    // An eye.
+                    // Глаз.
                     val p = Path()
                     p.moveTo(2.5f * u, 12f * u)
                     p.quadraticTo(12f * u, 3f * u, 21.5f * u, 12f * u)
@@ -725,7 +726,7 @@ internal fun ToolButton(
                     drawPath(p, col, style = st)
                 }
                 "retry" -> {
-                    // A circle going back round, with the arrowhead at the top pointing left.
+                    // Круговая стрелка назад: наконечник сверху смотрит влево.
                     drawArc(col, -90f, 290f, false, o(5f, 6f), Size(14f * u, 14f * u), style = st)
                     val p = Path()
                     p.moveTo(8f * u, 6f * u)

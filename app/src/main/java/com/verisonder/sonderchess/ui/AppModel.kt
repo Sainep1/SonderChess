@@ -36,23 +36,23 @@ sealed interface Screen {
 
     data object Puzzles : Screen
 
-    /** The Play tab: bots, Stockfish and the custom board. */
+    /** Вкладка «Игра»: боты, Stockfish и произвольная доска. */
     data object PlayTab : Screen
 
     data object More : Screen
 
-    /** The Review tab: paste a game link, profile link or PGN. */
+    /** Вкладка «Разбор»: вставьте ссылку на партию, ссылку на профиль или PGN. */
     data object Paste : Screen
 
-    /** The free analysis board: play both sides, set up positions, ask Stockfish. */
+    /** Свободная доска анализа: играйте за обе стороны, расставляйте позиции, спрашивайте Stockfish. */
     data object Play : Screen
 
-    /** A game against Stockfish at a strength you pick. */
+    /** Партия против Stockfish выбранной вами силы. */
     data object Bot : Screen
 
     data object Theme : Screen
 
-    /** Stats, with [open] (a time control such as "rapid") already unfolded. */
+    /** Статистика; [open] (контроль времени, например "rapid") — уже развёрнутый раздел. */
     data class Stats(
         val open: String? = null,
     ) : Screen
@@ -77,7 +77,7 @@ sealed interface Screen {
         val fetched: FetchedGame,
     ) : Screen
 
-    /** After a first shared game: Choose the account of the player you seem to be, or not. */
+    /** После первой присланной партии: выбрать аккаунт игрока, которым вы, судя по всему, являетесь, или отказаться. */
     data class ConfirmMe(
         val fetched: FetchedGame,
         val white: Boolean,
@@ -97,15 +97,15 @@ sealed interface Screen {
     ) : Screen
 }
 
-/** An open review: the saved game and the labels built from it. */
+/** Открытый разбор: сохранённая партия и оценки ходов, построенные по ней. */
 data class Opened(
     val saved: SavedGame,
     val review: Review,
 )
 
 /**
- * App-wide state. Lives as long as the process, so an analysis keeps going while the screen
- * turns or the app is in the background.
+ * Состояние всего приложения. Живёт, пока жив процесс, поэтому анализ продолжается
+ * при повороте экрана и когда приложение в фоне.
  */
 object AppModel {
     var screen by mutableStateOf<Screen>(Screen.Home)
@@ -114,7 +114,7 @@ object AppModel {
     var history by mutableStateOf<List<SavedGame>>(emptyList())
         private set
 
-    /** Your Chess.com profile and recent games, when a username is known. */
+    /** Ваш профиль Chess.com и последние партии, если известно имя пользователя. */
     var profile by mutableStateOf<Profile?>(null)
         private set
     var archive by mutableStateOf<List<ArchiveGame>>(emptyList())
@@ -122,14 +122,14 @@ object AppModel {
     var accountBusy by mutableStateOf(false)
         private set
 
-    /** Whether Stockfish was on last time the analysis board was open. */
+    /** Был ли включён Stockfish при прошлом открытии доски анализа. */
     var playEngine = false
 
-    /** The opponent picked last time on the Play tab, and the colour choice (0 white, 1 random, 2 black). */
+    /** Соперник, выбранный в прошлый раз на вкладке «Игра», и выбор цвета (0 белые, 1 случайно, 2 чёрные). */
     var botLevel = 2
     var botColour = 0
 
-    /** Whether the "Choose a Chess.com player" card on Home is hidden ("Not now"). */
+    /** Скрыта ли на главной карточка «Выберите игрока Chess.com» (кнопка «Не сейчас»). */
     var connectHidden by mutableStateOf(false)
         private set
 
@@ -138,13 +138,13 @@ object AppModel {
         store.connectHidden = hidden
     }
 
-    /** The rating set on the Custom bot. */
+    /** Рейтинг, заданный для произвольного бота. */
     var dialElo = 1500
 
-    /** Whether you have White in the bot game being played. */
+    /** Играете ли вы белыми в текущей партии с ботом. */
     var botWhite = true
 
-    /** The puzzles that come with the app (Lichess, CC0), read once. */
+    /** Задачи, встроенные в приложение (Lichess, CC0); читаются один раз. */
     private var puzzleBook: com.verisonder.sonderchess.core.PuzzleBook? = null
     private var puzzlesSeen: MutableSet<String>? = null
 
@@ -153,16 +153,16 @@ object AppModel {
     var puzzleStreak by mutableIntStateOf(0)
         private set
 
-    /** Which puzzle tab was open (0 the offline puzzles, 1 the daily one), kept across tab switches. */
+    /** Какая вкладка задач открыта (0 — офлайн-задачи, 1 — задача дня); сохраняется при переключении вкладок. */
     var puzzleTab by mutableIntStateOf(0)
 
-    /** The offline puzzle on the board. It stays until you press Next, even if you leave. */
+    /** Офлайн-задача на доске. Остаётся, пока вы не нажмёте «Далее», даже если уйти с экрана. */
     var currentPuzzle by mutableStateOf<com.verisonder.sonderchess.core.OfflinePuzzle?>(null)
         private set
 
     private suspend fun puzzlePack(): com.verisonder.sonderchess.core.PuzzleBook =
         puzzleBook ?: withContext(Dispatchers.IO) {
-            // puzzles.dat is the gzipped list; the plain name keeps the build tools from touching it.
+            // puzzles.dat — сжатый gzip список; обычное имя не даёт инструментам сборки его трогать.
             com.verisonder.sonderchess.core.PuzzleBook.parse(
                 java.util.zip
                     .GZIPInputStream(app.assets.open("puzzles.dat"))
@@ -171,7 +171,7 @@ object AppModel {
             )
         }.also { puzzleBook = it }
 
-    /** The puzzle you were on (also after restarting the app), or a new one. */
+    /** Задача, на которой вы остановились (в том числе после перезапуска приложения), либо новая. */
     suspend fun puzzleNow(): com.verisonder.sonderchess.core.OfflinePuzzle? {
         currentPuzzle?.let { return it }
         val saved =
@@ -182,7 +182,7 @@ object AppModel {
         return saved?.also { currentPuzzle = it } ?: nextPuzzle()
     }
 
-    /** A new puzzle near your rating that you haven't seen. */
+    /** Новая задача, близкая к вашему рейтингу, которую вы ещё не видели. */
     suspend fun nextPuzzle(): com.verisonder.sonderchess.core.OfflinePuzzle? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -196,12 +196,12 @@ object AppModel {
             }.getOrNull()
         }.also { currentPuzzle = it }
 
-    /** Scores a puzzle once: [clean] is solved with no wrong move, hint or shown solution. */
+    /** Засчитывает задачу один раз: [clean] — решена без неверных ходов, подсказок и показа решения. */
     fun recordPuzzle(
         p: com.verisonder.sonderchess.core.OfflinePuzzle,
         clean: Boolean,
     ): Int? {
-        // Each puzzle counts once, however often you come back to it.
+        // Каждая задача засчитывается один раз, сколько бы вы к ней ни возвращались.
         if (store.currentPuzzle == p.id && store.currentPuzzleScored) return null
         store.currentPuzzleScored = true
         val before = puzzleRating
@@ -220,7 +220,7 @@ object AppModel {
     var username by mutableStateOf<String?>(null)
         private set
 
-    /** The board colours and piece set in use. */
+    /** Используемые цвета доски и набор фигур. */
     var board by mutableStateOf(Themes.boards[0])
         private set
     var pieces by mutableStateOf(Themes.pieces[0])
@@ -236,7 +236,7 @@ object AppModel {
         store.pieceSet = p.id
     }
 
-    /** Look and feel options (Theme page). */
+    /** Параметры оформления (страница «Тема»). */
     var soundSet by mutableStateOf("default")
         private set
     var background by mutableStateOf("default")
@@ -250,7 +250,7 @@ object AppModel {
     var animation by mutableStateOf(2)
         private set
 
-    /** Bumped when a new custom background picture is saved, so it reloads. */
+    /** Увеличивается при сохранении нового своего фона, чтобы он перезагрузился. */
     var backgroundVersion by mutableStateOf(0)
         private set
 
@@ -285,11 +285,11 @@ object AppModel {
         store.animation = v
     }
 
-    /** The game open on the game page. */
+    /** Партия, открытая на странице партии. */
     var viewing by mutableStateOf<GameView?>(null)
         private set
 
-    /** Opens a game (from your archive and/or your reviews) on the game page. */
+    /** Открывает партию (из архива и/или ваших разборов) на странице партии. */
     fun openGame(
         saved: SavedGame?,
         archived: ArchiveGame?,
@@ -356,7 +356,7 @@ object AppModel {
         screen = Screen.Game(v.id)
     }
 
-    /** Copies a picked picture (scaled down) to be the review background. */
+    /** Копирует выбранную картинку (уменьшенную) как фон разбора. */
     fun saveBackground(uri: android.net.Uri) {
         scope.launch(Dispatchers.IO) {
             val ok = Backgrounds.save(app, uri)
@@ -393,11 +393,11 @@ object AppModel {
         watchNetwork()
     }
 
-    /** True while what's shown is the copy saved on the phone, because Chess.com can't be reached. */
+    /** Истинно, пока показана копия, сохранённая на телефоне, потому что Chess.com недоступен. */
     var offline by mutableStateOf(false)
         private set
 
-    /** When the phone gets back online after showing saved data, load the fresh copy. */
+    /** Когда телефон снова онлайн после показа сохранённых данных, загружаем свежую копию. */
     private fun watchNetwork() {
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java) ?: return
         runCatching {
@@ -412,9 +412,9 @@ object AppModel {
     }
 
     /**
-     * Reloads your profile, ratings and recent games from Chess.com's public API. What was saved
-     * last time shows straight away, and the fresh copy replaces it quietly when it arrives; the
-     * spinner only shows when there is nothing to show yet or you pulled to refresh.
+     * Перезагружает ваш профиль, рейтинги и последние партии через публичный API Chess.com.
+     * Сохранённое в прошлый раз показывается сразу, а свежая копия тихо заменяет его по
+     * готовности; индикатор загрузки виден, только если показывать пока нечего или вы потянули для обновления.
      */
     fun refreshAccount(pulled: Boolean = false) {
         val u = username ?: return
@@ -429,7 +429,7 @@ object AppModel {
             accountError = null
             try {
                 profile = ChessComApi.profile(u) ?: run {
-                    accountError = "Chess.com has no player called $u."
+                    accountError = "На Chess.com нет игрока с именем $u."
                     null
                 }
                 archive = ChessComApi.recentGames(u, archiveMonths)
@@ -437,14 +437,14 @@ object AppModel {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                accountError = "Couldn't reach Chess.com. Pull down to try again."
+                accountError = "Не удалось связаться с Chess.com. Потяните вниз, чтобы повторить."
             } finally {
                 accountBusy = false
             }
         }
     }
 
-    /** How many months of your archive are loaded; "Load more" adds to it. */
+    /** Сколько месяцев архива загружено; «Показать ещё» добавляет к ним. */
     private var archiveMonths = 2
     var loadingMore by mutableStateOf(false)
         private set
@@ -460,14 +460,14 @@ object AppModel {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                accountError = "Couldn't reach Chess.com."
+                accountError = "Не удалось связаться с Chess.com."
             } finally {
                 loadingMore = false
             }
         }
     }
 
-    /** Connects a Chess.com account by username (checked against Chess.com first). */
+    /** Подключает аккаунт Chess.com по имени пользователя (сначала проверяется на Chess.com). */
     fun connect(name: String) {
         val u = name.trim().removePrefix("@")
         if (u.isEmpty()) return
@@ -477,7 +477,7 @@ object AppModel {
             val p = runCatching { ChessComApi.profile(u) }.getOrNull()
             accountBusy = false
             if (p == null) {
-                accountError = "Couldn't find $u on Chess.com."
+                accountError = "Не удалось найти $u на Chess.com."
             } else {
                 store.username = p.username
                 username = p.username
@@ -488,8 +488,8 @@ object AppModel {
     }
 
     /**
-     * Lets go of the chosen account and everything kept for it: saved reviews and the copies of
-     * its Chess.com data. Home then offers to choose an account again.
+     * Отключает выбранный аккаунт и всё, что с ним связано: сохранённые разборы и копии
+     * данных Chess.com. После этого на главной снова предлагается выбрать аккаунт.
      */
     fun disconnect() {
         store.username = null
@@ -507,13 +507,13 @@ object AppModel {
         }
     }
 
-    /** Reviews a game you just played on the phone (against a bot); it goes into your history. */
+    /** Разбирает партию, только что сыгранную на телефоне (против бота); она попадает в вашу историю. */
     fun reviewPlayed(
         game: Game,
         meWhite: Boolean,
         bot: String,
     ) {
-        val me = Player(username ?: "You", profile?.rapid, false, profile?.avatar)
+        val me = Player(username ?: "Вы", profile?.rapid, false, profile?.avatar)
         val them = Player(bot, null, true, null)
         val f =
             FetchedGame(
@@ -526,7 +526,7 @@ object AppModel {
         start { analyse(f, meWhite) }
     }
 
-    /** Reviews a game from your archive (opens it straight away if already reviewed). */
+    /** Разбирает партию из архива (если она уже разобрана, открывает сразу). */
     fun reviewArchived(g: ArchiveGame) {
         store.load(g.id)?.let {
             open(it)
@@ -568,7 +568,7 @@ object AppModel {
             )
         }.also { book = it }
 
-    /** Shared or pasted text: a Chess.com link or a PGN. */
+    /** Присланный или вставленный текст: ссылка Chess.com или PGN. */
     fun handleText(text: String) {
         val ref = ChessCom.find(text)
         val member = ChessComApi.findMember(text)
@@ -579,7 +579,7 @@ object AppModel {
             }
             ref != null ->
                 start {
-                    screen = Screen.Loading("Getting the game from Chess.com…")
+                    screen = Screen.Loading("Загружаем партию с Chess.com…")
                     val fetched = ChessCom.fetch(ref)
                     chooseSide(fetched, text)
                 }
@@ -596,7 +596,7 @@ object AppModel {
                         )
                     chooseSide(fetched, text)
                 }
-            else -> screen = Screen.Failed("That doesn't look like a Chess.com game link or a PGN.")
+            else -> screen = Screen.Failed("Это не похоже на ссылку на партию Chess.com или PGN.")
         }
     }
 
@@ -606,7 +606,7 @@ object AppModel {
     ) {
         val known = store.username
         if (known != null && !f.white.name.equals(known, true) && !f.black.name.equals(known, true)) {
-            // Someone else's game: review it from White's side and keep nothing afterwards.
+            // Чужая партия: разбираем со стороны белых и ничего не сохраняем.
             analyse(f, meWhite = true, keep = false)
             return
         }
@@ -615,7 +615,7 @@ object AppModel {
         if (meWhite == null) {
             screen = Screen.PickSide(f)
         } else if (store.username == null) {
-            // Ask before connecting anyone's account.
+            // Спрашиваем, прежде чем подключать чей-либо аккаунт.
             screen = Screen.ConfirmMe(f, meWhite)
         } else {
             analyse(f, meWhite)
@@ -623,9 +623,10 @@ object AppModel {
     }
 
     /**
-     * Which side the person sharing played, without asking: a name learned before, the human
-     * against a bot, the opponent named in Chess.com's share text ("I Beat Aerial Powers!"),
-     * or the one name every earlier game has in common. Null when none of these tell.
+     * За какую сторону играл тот, кто прислал партию, без вопросов: по ранее известному имени,
+     * по человеку против бота, по сопернику, названному в тексте «Поделиться» Chess.com
+     * («I Beat Aerial Powers!»), либо по единственному имени, общему для всех прошлых партий.
+     * Null, если ничто из этого не помогает.
      */
     fun whoAmI(
         f: FetchedGame,
@@ -639,13 +640,13 @@ object AppModel {
         if (known != null && b.equals(known, true)) return false
         if (f.black.computer && !f.white.computer) return true
         if (f.white.computer && !f.black.computer) return false
-        // Share text: the opponent is named, you are not.
+        // Текст «Поделиться»: назван соперник, а вы — нет.
         val text = norm(shared.replace(Regex("""https?://\S+"""), " "))
         val saysW = norm(w).let { it.length >= 3 && text.contains(it) }
         val saysB = norm(b).let { it.length >= 3 && text.contains(it) }
         if (saysB && !saysW) return true
         if (saysW && !saysB) return false
-        // History: you are the one player in every game.
+        // История: вы — единственный игрок, который есть в каждой партии.
         if (past.isNotEmpty()) {
             val common =
                 past
@@ -659,16 +660,16 @@ object AppModel {
         return null
     }
 
-    /** Fills in profile pictures Chess.com's game data left out, from each player's public profile. */
+    /** Добавляет аватары, которых нет в данных партии Chess.com, из публичного профиля каждого игрока. */
     private suspend fun withAvatars(f: FetchedGame): FetchedGame {
         suspend fun pic(p: Player) = if (p.avatar != null) p else p.copy(avatar = runCatching { ChessComApi.avatar(p.name) }.getOrNull())
         return f.copy(white = pic(f.white), black = pic(f.black))
     }
 
-    /** Lower case, letters and digits only: "Aerial-Powers-BOT" and "Aerial Powers" both read "aerialpowers…". */
+    /** Нижний регистр, только буквы и цифры: «Aerial-Powers-BOT» и «Aerial Powers» дают «aerialpowers…». */
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
-    /** Review the game as the player on [white]'s side without connecting their account. */
+    /** Разбирает партию со стороны игрока за [white], не подключая его аккаунт. */
     fun reviewWithoutConnecting(
         f: FetchedGame,
         white: Boolean,
@@ -676,7 +677,7 @@ object AppModel {
         start { analyse(f, white) }
     }
 
-    /** Not your game: review it from White's side and keep nothing. */
+    /** Не ваша партия: разбираем со стороны белых и ничего не сохраняем. */
     fun reviewAsGuest(f: FetchedGame) {
         start { analyse(f, meWhite = true, keep = false) }
     }
@@ -692,8 +693,8 @@ object AppModel {
     }
 
     /**
-     * Analyses [f]. Your own games ([keep]) are saved to your history; anyone else's game is
-     * only held while you look at it.
+     * Анализирует [f]. Ваши партии ([keep]) сохраняются в историю; чужая партия
+     * хранится, только пока вы её смотрите.
      */
     private suspend fun analyse(
         fetched: FetchedGame,
@@ -748,10 +749,10 @@ object AppModel {
         screen = Screen.Summary(id)
     }
 
-    /** Reviews already worked out this session, by game and save time. */
+    /** Разборы, уже посчитанные за этот сеанс, по партии и времени сохранения. */
     private val reviews = HashMap<String, Review>()
 
-    /** The review of a saved game, worked out once and then reused. */
+    /** Разбор сохранённой партии: считается один раз и затем переиспользуется. */
     suspend fun reviewOf(saved: SavedGame): Review {
         val k = saved.id + "@" + saved.savedAt
         synchronized(reviews) { reviews[k] }?.let { return it }
@@ -766,7 +767,7 @@ object AppModel {
             val review = reviewOf(saved)
             opened = Opened(saved, review)
             screen = Screen.Summary(saved.id)
-            // Games saved before pictures were kept: fetch them once and save them with the game.
+            // Партии, сохранённые до появления аватаров: загружаем их один раз и сохраняем вместе с партией.
             if (saved.white.avatar == null || saved.black.avatar == null) {
                 val f = withAvatars(FetchedGame(saved.game, saved.white, saved.black, "", ""))
                 if (f.white.avatar != saved.white.avatar || f.black.avatar != saved.black.avatar) {
@@ -779,7 +780,7 @@ object AppModel {
         }
     }
 
-    /** Flip which side is "you" for an open review. */
+    /** Меняет, какая сторона считается «вами», в открытом разборе. */
     fun flipMe() {
         val o = opened ?: return
         val s = o.saved.copy(meWhite = !o.saved.meWhite)
@@ -814,14 +815,14 @@ object AppModel {
             }
     }
 
-    /** Re-run an open game at the current depth (e.g. after choosing Deep). */
+    /** Заново анализирует открытую партию на текущей глубине (например, после выбора «Глубокий»). */
     fun reanalyse() {
         opened?.let { reanalyse(it.saved) }
     }
 
     /**
-     * Analyses a saved game again from scratch at the current depth. The old review stays
-     * saved until the new one replaces it, so cancelling half way loses nothing.
+     * Заново анализирует сохранённую партию с нуля на текущей глубине. Старый разбор остаётся
+     * сохранённым, пока его не заменит новый, поэтому отмена на полпути ничего не теряет.
      */
     fun reanalyse(saved: SavedGame) {
         val g: Game = saved.game
@@ -834,18 +835,18 @@ object AppModel {
     }
 }
 
-/** A finished game as shown on the game page. */
+/** Завершённая партия в том виде, как она показывается на странице партии. */
 data class GameView(
     val id: String,
     val game: Game,
     val white: Player,
     val black: Player,
     val meWhite: Boolean,
-    /** Clock left after each move, when known. */
+    /** Остаток времени на часах после каждого хода, если известен. */
     val clocks: List<String?>,
-    /** "by Resignation", "on Time"… */
+    /** Причина окончания партии: «by Resignation», «on Time»… (текст от Chess.com). */
     val ending: String?,
-    /** For you: 1 win, 0 draw, -1 loss. */
+    /** Для вас: 1 — победа, 0 — ничья, -1 — поражение. */
     val result: Int?,
     val myRating: Int?,
     val ratingChange: Int?,

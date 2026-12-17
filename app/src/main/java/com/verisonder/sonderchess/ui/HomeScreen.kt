@@ -74,14 +74,14 @@ import com.verisonder.sonderchess.data.FetchedGame
 import com.verisonder.sonderchess.data.Profile
 import com.verisonder.sonderchess.data.SavedGame
 
-/** One line in Game History: a reviewed game, a game from your archive, or both. */
+/** Строка истории партий: разобранная партия, партия из архива или и то и другое. */
 private data class HistoryItem(
     val id: String,
     val kind: String,
     val opponent: String,
     val opponentRating: Int?,
     val opponentAvatar: String?,
-    /** 1 win, 0 draw, -1 loss, null unknown. */
+    /** 1 победа, 0 ничья, -1 поражение, null неизвестно. */
     val result: Int?,
     val accuracy: Double?,
     val time: Long,
@@ -162,7 +162,7 @@ fun HomeScreen() {
     val list =
         androidx.compose.foundation.lazy
             .rememberLazyListState()
-    // The bar above the banner fills in as the banner scrolls away.
+    // Панель над баннером заливается по мере прокрутки баннера.
     val solid by androidx.compose.runtime.remember {
         androidx.compose.runtime.derivedStateOf {
             if (list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / 400f).coerceIn(0f, 1f)
@@ -183,7 +183,7 @@ fun HomeScreen() {
                 if (AppModel.offline && AppModel.accountError == null) {
                     item {
                         Text(
-                            "Offline · showing what was saved last time. It updates when you're back online.",
+                            "Офлайн · показаны данные, сохранённые в прошлый раз. Они обновятся, когда появится сеть.",
                             style = body(13, color = C.faint),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
@@ -198,11 +198,11 @@ fun HomeScreen() {
                     item {
                         Text(
                             if (AppModel.username == null && AppModel.connectHidden) {
-                                "Share a game from Chess.com, or paste one in Review, and it shows up here."
+                                "Поделитесь партией из Chess.com или вставьте её во вкладке «Разбор», и она появится здесь."
                             } else if (AppModel.username == null) {
-                                "Share a game from Chess.com, or choose a player above."
+                                "Поделитесь партией из Chess.com или выберите игрока выше."
                             } else {
-                                "No games yet. Finish a game on Chess.com and it shows up here."
+                                "Партий пока нет. Сыграйте партию на Chess.com, и она появится здесь."
                             },
                             style = body(14, color = C.faint),
                             modifier = Modifier.padding(16.dp),
@@ -230,7 +230,7 @@ fun HomeScreen() {
                                 .background(C.panel2)
                                 .clickable { AppModel.screen = Screen.AllGames },
                             contentAlignment = Alignment.Center,
-                        ) { Text("View All Games", style = body(17, FontWeight.Bold, C.dim)) }
+                        ) { Text("Все партии", style = body(17, FontWeight.Bold, C.dim)) }
                     }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
@@ -241,7 +241,7 @@ fun HomeScreen() {
     deleting?.let { g -> DeleteDialog(g) { deleting = null } }
 }
 
-/** Your name, fading in once the banner has scrolled away. */
+/** Ваше имя; появляется, когда баннер прокручен. */
 @Composable
 private fun HomeTopBar(solid: Float) {
     Row(
@@ -258,8 +258,8 @@ private fun HomeTopBar(solid: Float) {
 }
 
 /**
- * The Review tab: type or paste a game link, profile link or PGN. The clipboard is only read
- * when you tap Paste, and Review only lights up for something it can open.
+ * Вкладка «Разбор»: введите или вставьте ссылку на партию, ссылку на профиль или PGN. Буфер обмена читается
+ * только по нажатию «Вставить», а кнопка «Разобрать» активна, только если есть что открыть.
  */
 @Composable
 fun PasteScreen() {
@@ -276,15 +276,15 @@ fun PasteScreen() {
                         .looksLikePgn(text)
             )
     Column(Modifier.fillMaxSize()) {
-        TopBar("Review a Game", onBack = null)
-        // The coach and the box sit in the middle of the page; the buttons wait at the bottom.
+        TopBar("Разбор партии", onBack = null)
+        // Тренер и поле ввода посередине экрана, кнопки внизу.
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.Center) {
             Row(Modifier.appear(0, "paste-head"), verticalAlignment = Alignment.CenterVertically) {
                 Coach(64.dp)
                 Spacer(Modifier.width(4.dp))
                 Bubble(Modifier.weight(1f)) {
                     Text(
-                        "Share a game from Chess.com, or paste a game link, a profile link or a PGN here.",
+                        "Поделитесь партией из Chess.com или вставьте сюда ссылку на партию, ссылку на профиль или PGN.",
                         style = body(15, FontWeight.Medium, C.bubbleText),
                     )
                 }
@@ -311,26 +311,26 @@ fun PasteScreen() {
             )
             androidx.compose.animation.AnimatedVisibility(text.isNotBlank() && !usable) {
                 Text(
-                    "That isn't a Chess.com game link, profile link or PGN.",
+                    "Это не ссылка на партию или профиль Chess.com и не PGN.",
                     style = body(13, color = C.error),
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }
         Column(Modifier.padding(16.dp).appear(2, "paste-buttons")) {
-            GreyButton("Paste", height = 56.dp, icon = { PasteIcon(C.text) }) { text = clipboard.getText()?.text.orEmpty() }
+            GreyButton("Вставить", height = 56.dp, icon = { PasteIcon(C.text) }) { text = clipboard.getText()?.text.orEmpty() }
             Spacer(Modifier.height(10.dp))
-            // Review lights up once there is something it can open.
+            // Кнопка разбора загорается, когда есть что открыть.
             val alpha by androidx.compose.animation.core
                 .animateFloatAsState(if (usable) 1f else 0.4f, tween(180), label = "review")
             Box(Modifier.graphicsLayer { this.alpha = alpha }) {
-                GreenButton("Review", height = 56.dp) { if (usable) AppModel.handleText(text) }
+                GreenButton("Разобрать", height = 56.dp) { if (usable) AppModel.handleText(text) }
             }
         }
     }
 }
 
-/** Every game: reviewed ones and your archive, with "Load older games" for earlier months. */
+/** Все партии: разобранные и из архива, с кнопкой «Загрузить старые партии» для прошлых месяцев. */
 @Composable
 fun AllGamesScreen() {
     var deleting by remember { mutableStateOf<SavedGame?>(null) }
@@ -339,7 +339,7 @@ fun AllGamesScreen() {
     var query by remember { mutableStateOf("") }
     val rows = if (query.isBlank()) all else all.filter { it.opponent.contains(query.trim(), ignoreCase = true) }
     Column(Modifier.fillMaxSize()) {
-        TopBar("Game History", onBack = { AppModel.screen = Screen.Home }) {
+        TopBar("История партий", onBack = { AppModel.screen = Screen.Home }) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { searching = !searching }, contentAlignment = Alignment.Center) {
                 SearchIcon()
             }
@@ -348,7 +348,7 @@ fun AllGamesScreen() {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search by opponent") },
+                placeholder = { Text("Поиск по сопернику") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 colors =
@@ -385,7 +385,7 @@ fun AllGamesScreen() {
                         if (AppModel.loadingMore) {
                             CircularProgressIndicator(color = C.green, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                         } else {
-                            Text("Load older games", style = body(17, FontWeight.Bold, C.dim))
+                            Text("Загрузить старые партии", style = body(17, FontWeight.Bold, C.dim))
                         }
                     }
                 }
@@ -410,11 +410,11 @@ private fun DeleteDialog(
     var confirmDelete by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (confirmDelete) "Delete this review?" else "This review", style = display(18)) },
+        title = { Text(if (confirmDelete) "Удалить этот разбор?" else "Этот разбор", style = display(18)) },
         text = {
             Column {
                 Text("${g.white.name} vs ${g.black.name}", style = body(15, color = C.dim))
-                Text("Depth ${g.depth}", style = body(13, color = C.faint))
+                Text("Глубина ${g.depth}", style = body(13, color = C.faint))
             }
         },
         confirmButton = {
@@ -422,20 +422,20 @@ private fun DeleteDialog(
                 TextButton(onClick = {
                     AppModel.delete(g.id)
                     onClose()
-                }) { Text("Delete", style = body(15, FontWeight.Bold, C.error)) }
+                }) { Text("Удалить", style = body(15, FontWeight.Bold, C.error)) }
             } else {
                 TextButton(onClick = {
                     onClose()
                     AppModel.reanalyse(g)
-                }) { Text("Re-review", style = body(15, FontWeight.Bold, C.green)) }
+                }) { Text("Разобрать заново", style = body(15, FontWeight.Bold, C.green)) }
             }
         },
         dismissButton = {
             Row {
                 if (!confirmDelete) {
-                    TextButton(onClick = { confirmDelete = true }) { Text("Delete", style = body(15, FontWeight.Bold, C.error)) }
+                    TextButton(onClick = { confirmDelete = true }) { Text("Удалить", style = body(15, FontWeight.Bold, C.error)) }
                 }
-                TextButton(onClick = onClose) { Text(if (confirmDelete) "Keep" else "Cancel", style = body(15, FontWeight.Bold, C.dim)) }
+                TextButton(onClick = onClose) { Text(if (confirmDelete) "Оставить" else "Отмена", style = body(15, FontWeight.Bold, C.dim)) }
             }
         },
         containerColor = C.panel,
@@ -448,17 +448,17 @@ private fun HistoryTitle(count: Int) {
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Game History", style = display(19))
+        Text("История партий", style = display(19))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.clip(RoundedCornerShape(10.dp)).background(C.panel2).padding(horizontal = 8.dp, vertical = 2.dp)) {
             Text(count.toString(), style = body(13, FontWeight.Bold, C.dim))
         }
         Spacer(Modifier.weight(1f))
-        Text("Accuracy", style = body(15, color = C.dim))
+        Text("Точность", style = body(15, color = C.dim))
     }
 }
 
-/** Banner of pieces, big picture, name, flag, real name, location, then joined/followers/games. */
+/** Баннер из фигур, большой аватар, имя, флаг, настоящее имя, местоположение, затем дата регистрации, подписчики и партии. */
 @Composable
 private fun ProfileHeader() {
     val p = AppModel.profile
@@ -516,12 +516,12 @@ private fun ProfileHeader() {
                         java.text.DateFormat
                             .getDateInstance(java.text.DateFormat.MEDIUM)
                             .format(java.util.Date(it)),
-                        "Joined",
+                        "На сайте с",
                         Modifier.weight(1.3f),
                     )
                 }
-                p.followers?.let { CountFact(it, "Followers", Modifier.weight(1f)) }
-                p.totalGames?.let { CountFact(it, "Games", Modifier.weight(1f)) }
+                p.followers?.let { CountFact(it, "Подписчики", Modifier.weight(1f)) }
+                p.totalGames?.let { CountFact(it, "Партии", Modifier.weight(1f)) }
             }
         }
     }
@@ -551,14 +551,14 @@ private fun CountFact(
     }
 }
 
-/** A country code as its flag emoji ("MA" → Morocco's flag). */
+/** Код страны как эмодзи флага («MA» → флаг Марокко). */
 private fun flag(code: String): String {
     val c = code.uppercase()
     if (c.length != 2 || !c.all { it in 'A'..'Z' }) return ""
     return String(Character.toChars(0x1F1E6 + (c[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (c[1] - 'A')))
 }
 
-/** Two rows of pieces on a dark board, fading into the page. */
+/** Два ряда фигур на тёмной доске, растворяющиеся в фоне страницы. */
 @Composable
 private fun PieceBanner(modifier: Modifier) {
     val pieces = piecePainters()
@@ -598,24 +598,24 @@ private fun PieceBanner(modifier: Modifier) {
     }
 }
 
-/** Stats cards: Daily, Rapid, Bullet, Blitz, Puzzles; slides sideways. */
+/** Карточки статистики: ежедневные, рапид, пуля, блиц, задачи; прокручиваются вбок. */
 @Composable
 private fun StatsRow(p: Profile) {
     val cards =
         listOfNotNull(
-            p.daily?.let { Triple("daily", "Daily", it) },
-            p.rapid?.let { Triple("rapid", "Rapid", it) },
-            p.bullet?.let { Triple("bullet", "Bullet", it) },
-            p.blitz?.let { Triple("blitz", "Blitz", it) },
-            p.puzzles?.let { Triple("puzzles", "Puzzles", it) },
+            p.daily?.let { Triple("daily", "Ежедневные", it) },
+            p.rapid?.let { Triple("rapid", "Рапид", it) },
+            p.bullet?.let { Triple("bullet", "Пуля", it) },
+            p.blitz?.let { Triple("blitz", "Блиц", it) },
+            p.puzzles?.let { Triple("puzzles", "Задачи", it) },
         )
     if (cards.isEmpty()) return
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Stats", style = display(19), modifier = Modifier.weight(1f))
-        Text("View All", style = body(16, FontWeight.Bold, C.dim), modifier = Modifier.clickable { AppModel.screen = Screen.Stats() })
+        Text("Статистика", style = display(19), modifier = Modifier.weight(1f))
+        Text("Все", style = body(16, FontWeight.Bold, C.dim), modifier = Modifier.clickable { AppModel.screen = Screen.Stats() })
     }
     LazyRow(
         contentPadding =
@@ -688,10 +688,10 @@ private fun ConnectCard() {
             .background(C.panel)
             .padding(16.dp),
     ) {
-        Text("Choose a Chess.com player", style = display(16))
+        Text("Выберите игрока Chess.com", style = display(16))
         Spacer(Modifier.height(4.dp))
         Text(
-            "Your games and ratings show up here, ready to review. Type your username, or share your Chess.com profile to SonderChess.",
+            "Здесь появятся ваши партии и рейтинги, готовые к разбору. Введите имя пользователя или поделитесь профилем Chess.com с SonderChess.",
             style = body(13, color = C.dim),
         )
         Spacer(Modifier.height(12.dp))
@@ -699,7 +699,7 @@ private fun ConnectCard() {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = { Text("Username") },
+                placeholder = { Text("Имя пользователя") },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, autoCorrectEnabled = false),
@@ -713,12 +713,12 @@ private fun ConnectCard() {
             )
             Spacer(Modifier.width(10.dp))
             Box(Modifier.width(110.dp)) {
-                GreenButton(if (AppModel.accountBusy) "…" else "Choose", height = 52.dp) { AppModel.connect(name) }
+                GreenButton(if (AppModel.accountBusy) "…" else "Выбрать", height = 52.dp) { AppModel.connect(name) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("You can choose it later in More.", style = body(12, color = C.faint), modifier = Modifier.weight(1f))
-            TextButton(onClick = { AppModel.hideConnect(true) }) { Text("Not now", style = body(14, FontWeight.Bold, C.dim)) }
+            Text("Позже это можно сделать во вкладке «Ещё».", style = body(12, color = C.faint), modifier = Modifier.weight(1f))
+            TextButton(onClick = { AppModel.hideConnect(true) }) { Text("Не сейчас", style = body(14, FontWeight.Bold, C.dim)) }
         }
     }
 }
@@ -781,7 +781,7 @@ private fun GameRow(
     }
 }
 
-/** The green "review this game" key with a starred badge. */
+/** Зелёная кнопка «разобрать партию» со значком-звездой. */
 @Composable
 private fun ReviewButton(onClick: () -> Unit) {
     Box(
@@ -827,7 +827,7 @@ private fun drawLabelIconStar(d: androidx.compose.ui.graphics.drawscope.DrawScop
     }
 }
 
-/** Win / draw / loss as a small coloured square with + = −. */
+/** Победа, ничья или поражение: маленький цветной квадрат с символами + = −. */
 @Composable
 private fun ResultIcon(result: Int?) {
     if (result == null) {
@@ -860,7 +860,7 @@ private fun ResultIcon(result: Int?) {
     }
 }
 
-/** Game type icons, drawn: bot, rapid clock, blitz bolt, bullet, daily sun, puzzles, file, and a board for games. */
+/** Нарисованные значки типов партий: бот, часы рапида, молния блица, пуля, солнце ежедневных, задачи, файл и доска для партий. */
 @Composable
 fun KindIcon(
     kind: String,
@@ -893,7 +893,7 @@ fun KindIcon(
                 drawLine(C.bg, o(9.5f, 16f), o(14.5f, 16f), 1.6f * u, StrokeCap.Round)
             }
             "blitz" -> {
-                // Lightning bolt: lit yellow at the top fading to orange, darker right-hand facet.
+                // Молния: светло-жёлтая сверху, переходит в оранжевую, правая грань темнее.
                 val bolt =
                     Path().apply {
                         moveTo(17f * u, 1f * u)
@@ -925,7 +925,7 @@ fun KindIcon(
                 drawLine(Color(0x99FFFFFF), o(15.2f, 3.6f), o(7.2f, 12.2f), 1.1f * u, StrokeCap.Round)
             }
             "bullet" -> {
-                // A rounded gold bullet in flight: shaded body, shiny edge, darker band, speed streaks.
+                // Золотая пуля в полёте: затенённый корпус, блик на краю, тёмный поясок, линии скорости.
                 drawPath(
                     Path().apply {
                         moveTo(1.5f * u, 19.5f * u)
@@ -985,7 +985,7 @@ fun KindIcon(
                 }
             }
             "daily" -> {
-                // Sun: wavy rays and a glowing disc, lit from the top left.
+                // Солнце: волнистые лучи и светящийся диск, свет падает слева сверху.
                 val rays = Path()
                 for (i in 0 until 12) {
                     val a = Math.toRadians(i * 30.0 - 90.0)
@@ -1033,7 +1033,7 @@ fun KindIcon(
                 drawCircle(c, 3f * u, o(19f, 14f))
             }
             "games" -> {
-                // A little board standing on a darker edge, in your board's colours.
+                // Маленькая доска на тёмном основании, в цветах вашей доски.
                 val light = AppModel.board.light
                 val dark = AppModel.board.dark
                 val corner =
@@ -1066,7 +1066,7 @@ fun KindIcon(
                             )
                         }
                     }
-                    // A soft shine across the top.
+                    // Мягкий блик сверху.
                     drawRect(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
@@ -1092,7 +1092,7 @@ fun KindIcon(
                 drawLine(C.dim, o(8.5f, 17f), o(13f, 17f), 1.8f * u, StrokeCap.Round)
             }
             else -> {
-                // Rapid (and live games of unknown speed): a green stopwatch with depth.
+                // Рапид (и живые партии неизвестной скорости): зелёный секундомер с объёмом.
                 drawCircle(Color(0x40000000), 9.4f * u, o(12.5f, 14.8f))
                 drawRoundRect(
                     androidx.compose.ui.graphics.Brush
@@ -1161,12 +1161,12 @@ fun AnalysingScreen(s: Screen.Analysing) {
             Coach(62.dp, reactTo = s.done / 20)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Analysing your game", style = display(18))
+                Text("Анализ партии", style = display(18))
                 Text("${s.white} vs ${s.black}", style = body(13, color = C.dim))
             }
         }
         Spacer(Modifier.height(20.dp))
-        // The game replays as each position is analysed.
+        // Партия проигрывается по мере анализа каждой позиции.
         Box(Modifier.fillMaxWidth(0.82f).clip(RoundedCornerShape(6.dp))) {
             ChessBoard(Position.fromFen(s.fen), last = null, label = null, arrows = emptyList(), flipped = false)
         }
@@ -1178,9 +1178,9 @@ fun AnalysingScreen(s: Screen.Analysing) {
             trackColor = C.panel2,
         )
         Spacer(Modifier.height(10.dp))
-        Text("Position ${s.done} of ${s.total}", style = body(13, color = C.faint))
+        Text("Позиция ${s.done} из ${s.total}", style = body(13, color = C.faint))
         Spacer(Modifier.height(20.dp))
-        TextButton(onClick = { AppModel.cancel() }) { Text("Cancel", style = body(15, FontWeight.Bold, C.dim)) }
+        TextButton(onClick = { AppModel.cancel() }) { Text("Отмена", style = body(15, FontWeight.Bold, C.dim)) }
     }
 }
 
@@ -1200,11 +1200,11 @@ fun FailedScreen(message: String) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Couldn't review that", style = display(20))
+        Text("Не удалось разобрать партию", style = display(20))
         Spacer(Modifier.height(10.dp))
         Text(message, style = body(15, color = C.dim), textAlign = TextAlign.Center)
         Spacer(Modifier.height(28.dp))
-        GreenButton("Back", height = 50.dp) { AppModel.screen = Screen.Home }
+        GreenButton("Назад", height = 50.dp) { AppModel.screen = Screen.Home }
     }
 }
 
@@ -1217,10 +1217,10 @@ fun PickSideScreen(f: FetchedGame) {
     ) {
         Coach(80.dp)
         Spacer(Modifier.height(18.dp))
-        Text("Which one is you?", style = display(20))
+        Text("Кто из них вы?", style = display(20))
         Spacer(Modifier.height(6.dp))
         Text(
-            "The coach talks to you about your moves, and your Chess.com profile shows on Home.",
+            "Тренер будет комментировать ваши ходы, а профиль Chess.com появится на главной.",
             style = body(14, color = C.dim),
             textAlign = TextAlign.Center,
         )
@@ -1241,20 +1241,20 @@ fun PickSideScreen(f: FetchedGame) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(p.name, style = body(16, FontWeight.Bold))
-                    Text((if (white) "White" else "Black") + (p.rating?.let { " · $it" } ?: ""), style = body(13, color = C.faint))
+                    Text((if (white) "Белые" else "Чёрные") + (p.rating?.let { " · $it" } ?: ""), style = body(13, color = C.faint))
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = { AppModel.reviewAsGuest(f) }) {
-            Text("Neither, just review it", style = body(15, FontWeight.Bold, C.dim))
+            Text("Никто, просто разобрать", style = body(15, FontWeight.Bold, C.dim))
         }
     }
 }
 
 /**
- * After sharing a first game: the player you seem to be, with Choose to make it your account
- * (your profile, ratings and games then show on Home), or Not now to just review the game.
+ * После первой переданной партии: игрок, которым вы, судя по всему, являетесь. «Выбрать» делает его вашим аккаунтом
+ * (профиль, рейтинги и партии появятся на главной), «Не сейчас» просто разбирает партию.
  */
 @Composable
 fun ConfirmMeScreen(
@@ -1269,7 +1269,7 @@ fun ConfirmMeScreen(
     ) {
         Coach(80.dp, reactTo = p.name)
         Spacer(Modifier.height(18.dp))
-        Text("This Chess.com player", style = display(22))
+        Text("Этот игрок Chess.com", style = display(22))
         Spacer(Modifier.height(18.dp))
         Row(
             Modifier
@@ -1285,20 +1285,20 @@ fun ConfirmMeScreen(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(p.name, style = body(18, FontWeight.Bold))
-                Text((if (white) "White" else "Black") + (p.rating?.let { " · $it" } ?: ""), style = body(13, color = C.faint))
+                Text((if (white) "Белые" else "Чёрные") + (p.rating?.let { " · $it" } ?: ""), style = body(13, color = C.faint))
             }
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "Choose it to see its profile, ratings and games on Home.",
+            "Выберите его, чтобы увидеть профиль, рейтинги и партии на главной.",
             style = body(13, color = C.faint),
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(22.dp))
-        GreenButton("Choose", height = 54.dp) { AppModel.pickSide(f, white) }
+        GreenButton("Выбрать", height = 54.dp) { AppModel.pickSide(f, white) }
         Spacer(Modifier.height(6.dp))
         TextButton(onClick = { AppModel.reviewWithoutConnecting(f, white) }) {
-            Text("Not now", style = body(15, FontWeight.Bold, C.dim))
+            Text("Не сейчас", style = body(15, FontWeight.Bold, C.dim))
         }
     }
 }

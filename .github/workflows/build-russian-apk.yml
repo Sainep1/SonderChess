@@ -1,0 +1,41 @@
+name: Russian APK
+
+# Запускается вручную кнопкой «Run workflow» (работает и с телефона) или при пуше в ветку russian.
+on:
+  workflow_dispatch:
+  push:
+    branches: [russian]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Get Stockfish
+        shell: bash
+        run: tools/fetch_stockfish.sh
+      - name: Build
+        shell: bash
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Publish the APK as a pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          cp "$APK" SonderChess-ru.apk
+          gh release delete russian-apk --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create russian-apk SonderChess-ru.apk --repo "$GITHUB_REPOSITORY" \
+            --prerelease --title "SonderChess по-русски" --notes "Сборка с русским интерфейсом"

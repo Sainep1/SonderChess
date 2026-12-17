@@ -9,13 +9,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** One analysed game as kept on the phone. The review itself is rebuilt from it on open. */
+/** Одна разобранная партия в том виде, в каком хранится на телефоне. Сам разбор пересобирается из неё при открытии. */
 data class SavedGame(
     val id: String,
     val game: Game,
     val white: Player,
     val black: Player,
-    /** The person using the app played White. */
+    /** Пользователь приложения играл белыми. */
     val meWhite: Boolean,
     val depth: Int,
     val evals: List<PositionEval>,
@@ -24,19 +24,19 @@ data class SavedGame(
     val accuracyBlack: Double,
 )
 
-/** Saved games (files) and settings (preferences). */
+/** Сохранённые партии (файлы) и настройки (preferences). */
 class Store(
     context: Context,
 ) {
     private val dir = File(context.filesDir, "games").apply { mkdirs() }
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** Your Chess.com username, learned from your games, so "you" is the right side. */
+    /** Ваше имя на Chess.com, определённое по вашим партиям, чтобы «вы» были на нужной стороне. */
     var username: String?
         get() = prefs.getString("username", null)
         set(v) = prefs.edit().putString("username", v).apply()
 
-    /** Chosen board colours and piece set (ids from Themes). */
+    /** Выбранные цвета доски и набор фигур (id из Themes). */
     var boardTheme: String?
         get() = prefs.getString("board", null)
         set(v) = prefs.edit().putString("board", v).apply()
@@ -45,12 +45,12 @@ class Store(
         get() = prefs.getString("pieces", null)
         set(v) = prefs.edit().putString("pieces", v).apply()
 
-    /** Sound set id, or "off". */
+    /** Id набора звуков или "off". */
     var soundSet: String
         get() = prefs.getString("sound", "default") ?: "default"
         set(v) = prefs.edit().putString("sound", v).apply()
 
-    /** Review background id ("custom" = the picture in files/background.jpg). */
+    /** Id фона разбора ("custom" — картинка из files/background.jpg). */
     var background: String
         get() = prefs.getString("background", "default") ?: "default"
         set(v) = prefs.edit().putString("background", v).apply()
@@ -67,22 +67,22 @@ class Store(
         get() = prefs.getBoolean("arrows", true)
         set(v) = prefs.edit().putBoolean("arrows", v).apply()
 
-    /** Piece animation: 0 off, 1 slow, 2 normal, 3 fast. */
+    /** Анимация фигур: 0 выкл., 1 медленно, 2 обычно, 3 быстро. */
     var animation: Int
         get() = prefs.getInt("anim", 2)
         set(v) = prefs.edit().putInt("anim", v).apply()
 
-    /** Engine depth per position. */
+    /** Глубина движка на позицию. */
     var depth: Int
         get() = prefs.getInt("depth", 16)
         set(v) = prefs.edit().putInt("depth", v).apply()
 
-    /** You said "Not now" to choosing a Chess.com player. */
+    /** Вы нажали «Не сейчас» при выборе игрока Chess.com. */
     var connectHidden: Boolean
         get() = prefs.getBoolean("connectHidden", false)
         set(v) = prefs.edit().putBoolean("connectHidden", v).apply()
 
-    /** Your rating on the puzzles that come with the app, and how many you have done. */
+    /** Ваш рейтинг в задачах из приложения и сколько задач решено. */
     var puzzleRating: Int
         get() = prefs.getInt("puzzleRating", 1200)
         set(v) = prefs.edit().putInt("puzzleRating", v).apply()
@@ -93,7 +93,7 @@ class Store(
         get() = prefs.getInt("puzzleStreak", 0)
         set(v) = prefs.edit().putInt("puzzleStreak", v).apply()
 
-    /** The offline puzzle on the board, and whether it has been scored already. */
+    /** Офлайн-задача на доске и засчитана ли она уже. */
     var currentPuzzle: String?
         get() = prefs.getString("currentPuzzle", null)
         set(v) = prefs.edit().putString("currentPuzzle", v).apply()
@@ -103,7 +103,7 @@ class Store(
 
     private val seenFile = File(context.filesDir, "puzzles_seen.txt")
 
-    /** Puzzles already played, so they don't come back. */
+    /** Уже сыгранные задачи, чтобы они не повторялись. */
     fun puzzlesSeen(): Set<String> = runCatching { seenFile.readLines().toHashSet() }.getOrDefault(hashSetOf())
 
     fun markPuzzleSeen(id: String) {

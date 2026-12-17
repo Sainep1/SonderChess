@@ -33,10 +33,10 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /*
- * A little game played out on a 3x3 tile, looping: pieces slide in and take each other, a
- * knight jumps in its L, a pawn reaches the far side and turns into a queen with a flash.
- * Solid white pieces are one side, outlined ones the other. Columns and rows count from the
- * top left.
+ * Маленькая партия на плитке 3x3 по кругу: фигуры выезжают и берут друг друга,
+ * конь прыгает буквой Г, пешка доходит до края и со вспышкой превращается в ферзя.
+ * Закрашенные белые фигуры — одна сторона, контурные — другая. Столбцы и строки считаются от
+ * левого верхнего угла.
  */
 
 private data class Man(
@@ -48,19 +48,19 @@ private data class Man(
 )
 
 private sealed interface Step {
-    /** [id] goes to (c, r), taking whatever stands there. */
+    /** [id] идёт на (c, r), беря всё, что там стоит. */
     data class Go(
         val id: Int,
         val c: Int,
         val r: Int,
     ) : Step
 
-    /** A new piece fades in. */
+    /** Новая фигура плавно появляется. */
     data class Enter(
         val man: Man,
     ) : Step
 
-    /** [id] turns into [kind] on [solid]'s side, with a flash. */
+    /** [id] превращается в [kind] на стороне [solid] со вспышкой. */
     data class Become(
         val id: Int,
         val kind: Int,
@@ -79,23 +79,23 @@ private val opening =
 
 private val script =
     listOf(
-        Step.Go(5, 1, 1), // the pawn takes the rook
+        Step.Go(5, 1, 1), // пешка берёт ладью
         Step.Enter(Man(6, Piece.KNIGHT, true, 2, 2)),
         Step.Go(2, 2, 1),
-        Step.Go(6, 0, 1), // the knight takes the queen
+        Step.Go(6, 0, 1), // конь берёт ферзя
         Step.Go(2, 2, 0),
-        Step.Go(6, 2, 0), // and the rook
-        Step.Go(5, 0, 0), // the pawn takes the bishop on the last row
-        Step.Become(5, Piece.QUEEN, true), // and turns into a queen
+        Step.Go(6, 2, 0), // и ладью
+        Step.Go(5, 0, 0), // пешка берёт слона на последней горизонтали
+        Step.Become(5, Piece.QUEEN, true), // и превращается в ферзя
         Step.Enter(Man(7, Piece.BISHOP, true, 2, 2)),
-        Step.Go(5, 2, 0), // the new queen takes the knight
+        Step.Go(5, 2, 0), // новый ферзь берёт коня
         Step.Enter(Man(8, Piece.ROOK, true, 1, 2)),
         Step.Go(5, 2, 1),
         Step.Enter(Man(9, Piece.KNIGHT, true, 0, 1)),
         Step.Enter(Man(10, Piece.PAWN, false, 0, 2)),
     )
 
-/** Where everyone stands after the first [n] steps. */
+/** Где кто стоит после первых [n] шагов. */
 private fun after(n: Int): List<Man> {
     var men = opening
     for (s in script.take(n)) {
@@ -116,7 +116,7 @@ private fun after(n: Int): List<Man> {
 fun PieceDance() {
     val set = AppModel.pieces
     val painters = (Piece.PAWN..Piece.KING).associateWith { painterResource(set.white[it - 1]) }
-    // Step n of the script is playing; past the end the tile fades back to the opening.
+    // Играет шаг n сценария; после конца плитка плавно возвращается к началу.
     var n by remember { mutableIntStateOf(0) }
     val t = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -134,7 +134,7 @@ fun PieceDance() {
         val w = size.width
         val s = w / 3f
         val corner = CornerRadius(w * 0.1f)
-        // A darker edge under the board so it stands like a tile.
+        // Более тёмный край под доской, чтобы она выглядела как плитка.
         drawRoundRect(Color(0xFF3B3A38), cornerRadius = corner)
         clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, w, w, corner)) }) {
             for (r in 0..2) {
@@ -144,7 +144,7 @@ fun PieceDance() {
             }
             val p = t.value
             if (n == script.size) {
-                // Back to the start: the last scene fades out as the opening fades in.
+                // Возврат к началу: последняя сцена угасает, а начальная проявляется.
                 for (m in after(script.size)) man(painters, m, m.c * s, m.r * s, s, 1f - p)
                 for (m in opening) man(painters, m, m.c * s, m.r * s, s, p)
                 return@clipPath
@@ -155,13 +155,13 @@ fun PieceDance() {
                     val mover = before.first { it.id == st.id }
                     val victim = before.firstOrNull { it.c == st.c && it.r == st.r && it.id != st.id }
                     for (m in before) if (m.id != mover.id && m.id != victim?.id) man(painters, m, m.c * s, m.r * s, s, 1f)
-                    // The taken piece fades as the attacker arrives.
+                    // Взятая фигура исчезает по мере прихода атакующей.
                     victim?.let { man(painters, it, it.c * s, it.r * s, s, 1f - ((p - 0.55f) / 0.35f).coerceIn(0f, 1f)) }
                     val q = FastOutSlowInEasing.transform(p)
                     val knight = mover.kind == Piece.KNIGHT && abs(st.c - mover.c) + abs(st.r - mover.r) == 3
                     val x = mover.c + (st.c - mover.c) * q
                     val y = mover.r + (st.r - mover.r) * q
-                    // A knight hops over; everything else slides.
+                    // Конь перепрыгивает; остальные скользят.
                     val lift = if (knight) sin(Math.PI * q).toFloat() * s * 0.3f else 0f
                     man(painters, mover, x * s, y * s - lift, s, 1f, if (knight) 1f + sin(Math.PI * q).toFloat() * 0.12f else 1f)
                 }
@@ -175,7 +175,7 @@ fun PieceDance() {
                     for (o in before) if (o.id != m.id) man(painters, o, o.c * s, o.r * s, s, 1f)
                     val shown = if (p < 0.45f) m else m.copy(kind = st.kind, solid = st.solid)
                     man(painters, shown, m.c * s, m.r * s, s, 1f)
-                    // A white flash that swells over the square and fades.
+                    // Белая вспышка, которая разрастается над полем и гаснет.
                     val flash = sin(Math.PI * p).toFloat()
                     drawCircle(
                         Color.White.copy(alpha = flash * 0.95f),
@@ -188,7 +188,7 @@ fun PieceDance() {
     }
 }
 
-/** One piece at (x, y): solid white, or outlined (white edge, tile-dark inside). */
+/** Одна фигура в точке (x, y): закрашенная белая или контурная (белый край, тёмная плитка внутри). */
 private fun DrawScope.man(
     painters: Map<Int, Painter>,
     m: Man,
@@ -207,7 +207,7 @@ private fun DrawScope.man(
             with(painter) {
                 draw(Size(size, size), alpha = alpha, colorFilter = ColorFilter.tint(Color.White))
                 if (!m.solid) {
-                    // A smaller dark copy inside leaves a white outline.
+                    // Меньшая тёмная копия внутри оставляет белый контур.
                     val inner = 0.8f
                     scale(inner, inner, Offset(size / 2f, size * 0.55f)) {
                         draw(Size(size, size), alpha = alpha, colorFilter = ColorFilter.tint(Color(0xFF55544F)))

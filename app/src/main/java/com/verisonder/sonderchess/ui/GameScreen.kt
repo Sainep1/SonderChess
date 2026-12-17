@@ -62,8 +62,8 @@ import com.verisonder.sonderchess.data.Player
 import kotlinx.coroutines.delay
 
 /**
- * A finished game, like Chess.com's game page: moves along the top, both players with their
- * clocks, the board (step with Back/Forward or swipe), who won on the kings, and a result card.
+ * Завершённая партия, как на странице партии Chess.com: ходы сверху, оба игрока с их
+ * часами, доска (шаги кнопками «Назад»/«Вперёд» или свайпом), победитель на королях и карточка результата.
  */
 @Composable
 fun GameScreen(v: GameView) {
@@ -88,7 +88,7 @@ fun GameScreen(v: GameView) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar("Game", onBack = { AppModel.screen = Screen.Home })
+            TopBar("Партия", onBack = { AppModel.screen = Screen.Home })
             GameMoveStrip(sans, ply) { go(it) }
             val top = if (flipped) v.white else v.black
             val bottom = if (flipped) v.black else v.white
@@ -145,7 +145,7 @@ private fun turnIsWhite(
     ply: Int,
 ) = positions[ply + 1].white
 
-/** The clock a side had left after its latest move up to [ply]. */
+/** Время на часах стороны после её последнего хода до полухода [ply]. */
 private fun clockAt(
     v: GameView,
     ply: Int,
@@ -243,7 +243,7 @@ private fun GameMoveStrip(
     }
 }
 
-/** On the final position: crown for the winner's king, flag (or #) for the loser, ½ for a draw. */
+/** В конечной позиции: корона на короле победителя, флажок (или #) на короле проигравшего, ½ при ничьей. */
 @Composable
 private fun KingBadges(
     pos: Position,
@@ -301,7 +301,7 @@ private fun KingBadges(
                     )
                 }
                 won -> {
-                    // A small crown.
+                    // Маленькая корона.
                     val p =
                         Path().apply {
                             moveTo(c.x - rad * 0.55f, c.y + rad * 0.35f)
@@ -348,7 +348,7 @@ private fun KingBadges(
                     )
                 }
                 else -> {
-                    // A flag: resigned, lost on time, abandoned.
+                    // Флажок: сдался, проиграл по времени, покинул партию.
                     drawLine(
                         w,
                         Offset(c.x - rad * 0.35f, c.y - rad * 0.55f),
@@ -412,11 +412,19 @@ private fun GameBarButton(
             drawPath(p, C.dim, style = st)
         }
         Spacer(Modifier.height(3.dp))
-        Text(text, style = body(12, FontWeight.Medium, C.dim))
+        Text(
+            when (text) {
+                "Flip" -> "Поворот"
+                "Back" -> "Назад"
+                "Forward" -> "Вперёд"
+                else -> text
+            },
+            style = body(12, FontWeight.Medium, C.dim),
+        )
     }
 }
 
-/** The green review key: opens the review (analysing first when needed). */
+/** Зелёная кнопка разбора: открывает разбор (при необходимости сначала анализирует партию). */
 @Composable
 private fun ReviewKey(v: GameView) {
     GreenButton("★", height = 50.dp) { startReview(v) }
@@ -430,9 +438,9 @@ private fun startReview(v: GameView) {
 }
 
 /**
- * The result card: "You Won! by Resignation", who it was against and the rating change over
- * a strip of board squares, a knight hopping on a little board, the coach with your best
- * move counts, and the Game Review button.
+ * Карточка результата: «You Won! by Resignation», с кем играли и изменение рейтинга поверх
+ * полосы клеток доски, конь, прыгающий по маленькой доске, тренер с вашими лучшими
+ * счётчиками ходов и кнопка разбора партии.
  */
 @Composable
 private fun ResultCard(
@@ -485,18 +493,18 @@ private fun ResultCard(
                         ) {
                             Text(
                                 when (v.result) {
-                                    1 -> "You Won!"
-                                    -1 -> "You Lost"
-                                    0 -> "Draw"
-                                    else -> "Game Over"
+                                    1 -> "Победа!"
+                                    -1 -> "Поражение"
+                                    0 -> "Ничья"
+                                    else -> "Партия окончена"
                                 },
                                 style = display(32),
                             )
-                            v.ending?.let { Text(it, style = body(16, FontWeight.Bold, C.dim)) }
+                            v.ending?.let { Text(endingRu(it), style = body(16, FontWeight.Bold, C.dim)) }
                             Spacer(Modifier.height(10.dp))
                             val opp = if (v.meWhite) v.black else v.white
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("vs ", style = body(18, FontWeight.Bold, C.dim))
+                                Text("против ", style = body(18, FontWeight.Bold, C.dim))
                                 Text(opp.name, style = display(20))
                             }
                             v.myRating?.let { r ->
@@ -530,7 +538,7 @@ private fun ResultCard(
                                     com.verisonder.sonderchess.core.Explain
                                         .summary(it, v.meWhite)
                                 }
-                                    ?: "Let's see how this one went, move by move.",
+                                    ?: "Давайте посмотрим, как прошла эта партия, ход за ходом.",
                                 style = body(15, FontWeight.Medium, C.bubbleText),
                             )
                         }
@@ -562,7 +570,7 @@ private fun ResultCard(
                         }
                     }
                     Box(Modifier.padding(16.dp)) {
-                        GreenButton("Game Review") { startReview(v) }
+                        GreenButton("Разбор партии") { startReview(v) }
                     }
                 }
             }
@@ -570,7 +578,7 @@ private fun ResultCard(
     }
 }
 
-/** Your three proudest counts: the best kinds of move you actually played, Best and Excellent to fill in. */
+/** Три ваших главных счётчика: лучшие виды ходов, которые вы реально сыграли; «Лучший» и «Отличный» дополняют список. */
 private fun highlights(
     r: com.verisonder.sonderchess.core.Review,
     meWhite: Boolean,
@@ -580,10 +588,10 @@ private fun highlights(
     return (played + listOf(Label.Best, Label.Excellent, Label.Good)).distinct().take(3).sortedBy { order.indexOf(it) }
 }
 
-/** The card's banner: board squares in your board colours, fading into the card. */
+/** Баннер карточки: клетки доски в цветах вашей доски, плавно переходящие в карточку. */
 @Composable
 private fun BannerStrip() {
-    // Clipped: the last row of squares would otherwise spill below the banner, unfaded.
+    // Обрезано: иначе последний ряд клеток вылезет под баннер без затухания.
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val s = size.width / 5f
         val rows = (size.height / s).toInt() + 1
@@ -609,3 +617,19 @@ private fun stripBg(on: Boolean): Color {
     val c by androidx.compose.animation.animateColorAsState(if (on) C.panel2 else C.bar.copy(alpha = 0f), tween(180), label = "strip")
     return c
 }
+
+/** Причина окончания партии по-русски («by Resignation» → «Сдача»); незнакомый текст остаётся как есть. */
+private fun endingRu(ending: String): String =
+    when (ending.lowercase().replace("-", " ").trim()) {
+        "by resignation" -> "Сдача"
+        "by checkmate" -> "Мат"
+        "on time" -> "По времени"
+        "by timeout" -> "По времени"
+        "by abandonment" -> "Партия брошена"
+        "by repetition" -> "Повторение позиции"
+        "by stalemate" -> "Пат"
+        "by agreement" -> "По соглашению"
+        "by insufficient material" -> "Недостаток материала"
+        "by the 50 move rule", "by 50 move rule", "by the 50 move rule." -> "Правило 50 ходов"
+        else -> ending
+    }

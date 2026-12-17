@@ -22,38 +22,38 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** A background behind the review board: a colour or gradient, or your own picture. */
+/** Фон за доской разбора: цвет, градиент или собственная картинка. */
 data class BackgroundStyle(
     val id: String,
     val name: String,
     val brush: Brush,
-    /** Dark backgrounds keep white text; light ones get a dark band behind text. */
+    /** На тёмных фонах текст белый, под текст на светлых подкладывается тёмная полоса. */
     val dark: Boolean = true,
 )
 
 object Backgrounds {
     val styles =
         listOf(
-            BackgroundStyle("default", "Standard", Brush.verticalGradient(listOf(C.bg, C.bg))),
-            BackgroundStyle("felt", "Felt", Brush.radialGradient(listOf(Color(0xFF4F8A45), Color(0xFF2F5A2A)), radius = 2200f)),
-            BackgroundStyle("smoke", "Smoke", Brush.verticalGradient(listOf(Color(0xFF1E1D1B), Color(0xFF55524E)))),
-            BackgroundStyle("light", "Light", Brush.verticalGradient(listOf(Color(0xFFD2D2D2), Color(0xFFBDBDBD))), dark = false),
-            BackgroundStyle("walnut", "Walnut", Brush.linearGradient(listOf(Color(0xFF5A3A22), Color(0xFF3B2414), Color(0xFF5E3D25)))),
-            BackgroundStyle("midnight", "Midnight", Brush.linearGradient(listOf(Color(0xFF1B2638), Color(0xFF2E3D57), Color(0xFF141B27)))),
+            BackgroundStyle("default", "Стандартный", Brush.verticalGradient(listOf(C.bg, C.bg))),
+            BackgroundStyle("felt", "Сукно", Brush.radialGradient(listOf(Color(0xFF4F8A45), Color(0xFF2F5A2A)), radius = 2200f)),
+            BackgroundStyle("smoke", "Дым", Brush.verticalGradient(listOf(Color(0xFF1E1D1B), Color(0xFF55524E)))),
+            BackgroundStyle("light", "Светлый", Brush.verticalGradient(listOf(Color(0xFFD2D2D2), Color(0xFFBDBDBD))), dark = false),
+            BackgroundStyle("walnut", "Орех", Brush.linearGradient(listOf(Color(0xFF5A3A22), Color(0xFF3B2414), Color(0xFF5E3D25)))),
+            BackgroundStyle("midnight", "Полночь", Brush.linearGradient(listOf(Color(0xFF1B2638), Color(0xFF2E3D57), Color(0xFF141B27)))),
             BackgroundStyle(
                 "maple",
-                "Maple",
+                "Клён",
                 Brush.linearGradient(listOf(Color(0xFFE9C891), Color(0xFFD6A866), Color(0xFFEBCB97))),
                 dark = false,
             ),
-            BackgroundStyle("plum", "Plum", Brush.verticalGradient(listOf(Color(0xFF2A1E33), Color(0xFF4B3560)))),
+            BackgroundStyle("plum", "Слива", Brush.verticalGradient(listOf(Color(0xFF2A1E33), Color(0xFF4B3560)))),
         )
 
     fun style(id: String) = styles.firstOrNull { it.id == id } ?: styles[0]
 
     fun file(context: Context) = File(context.filesDir, "background.jpg")
 
-    /** Scales the picture down to phone size and keeps a copy. */
+    /** Уменьшает картинку до размера экрана телефона и сохраняет копию. */
     fun save(
         context: Context,
         uri: Uri,
@@ -72,7 +72,7 @@ object Backgrounds {
         }.getOrDefault(false)
 }
 
-/** Draws the chosen background, edge to edge. */
+/** Рисует выбранный фон на весь экран. */
 @Composable
 fun ReviewBackground(modifier: Modifier = Modifier) {
     val id = AppModel.background
@@ -93,6 +93,6 @@ fun ReviewBackground(modifier: Modifier = Modifier) {
     }
 }
 
-/** Whether text can sit straight on the background (false: give it a dark band). */
+/** Можно ли размещать текст прямо на фоне (false: нужна тёмная полоса). */
 val backgroundIsDark: Boolean
     @Composable get() = AppModel.background == "custom" || Backgrounds.style(AppModel.background).dark
